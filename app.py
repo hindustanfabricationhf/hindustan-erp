@@ -1,49 +1,42 @@
 """
 ================================================================================
 HINDUSTAN FABRICATION — SMART BUSINESS, QUOTATION, INVOICE, EXPENSE & PAYROLL ERP
-Complete Full-Stack Python FastAPI + SQLite3 Application (Single-File Server)
-================================================================================
-
-HOW TO RUN:
-1. Install dependencies:
-   pip install fastapi uvicorn pydantic
-
-2. Start the server:
-   python app.py
-   (or: uvicorn app:app --host 0.0.0.0 --port 8000 --reload)
-
-3. Open in Browser:
-   http://127.0.0.1:8000
-
-AUTHORIZED CREDENTIALS:
-- User ID  : 231300410189
-- Password : 130101041018923
+Complete Full-Stack Python FastAPI + SQLite3 / Cloud PostgreSQL Application
 ================================================================================
 """
 
 import json
 import os
-import random
 import sqlite3
 import secrets
 from datetime import datetime, date
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 # ==================== CONFIGURATION & DATABASE SETUP ====================
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hindustan_fabrication.db")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 VALID_USER_ID = "231300410189"
 VALID_PASSWORD = "130101041018923"
 ACTIVE_TOKENS = set()
 
+USE_POSTGRES = False
+pg_pool = None
+if DATABASE_URL.startswith("postgres"):
+    try:
+        import psycopg2
+        USE_POSTGRES = True
+    except ImportError:
+        USE_POSTGRES = False
+
 app = FastAPI(
     title="Hindustan Fabrication — Smart Business & Payroll ERP API",
-    description="Full-stack FastAPI + SQLite backend with Attendance, KYC, Payroll, Quotations, Invoices, Expenses & A4 Print Studio",
-    version="5.0.0"
+    description="Persistent ERP with Employee Attendance Print Slips, Sequential Numbering & Cloud Sync",
+    version="6.0.0"
 )
 
 app.add_middleware(
@@ -55,8 +48,10 @@ app.add_middleware(
 )
 
 
-def get_db() -> sqlite3.Connection:
-    """Create a thread-safe SQLite connection with Row factory."""
+def get_db():
+    if USE_POSTGRES:
+        import psycopg2
+        return psycopg2.connect(DATABASE_URL)
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
@@ -66,126 +61,36 @@ def today_iso() -> str:
     return date.today().isoformat()
 
 
-def default_erp_state() -> Dict[str, Any]:
-    """Return initial seeded state for Hindustan Fabrication ERP."""
-    today = today_iso()
+def clean_erp_state() -> Dict[str, Any]:
+    """Clean initial state — ZERO fake demo records so user data never resets to demo."""
     return {
+        "initialized": True,
         "business": {
             "name": "HINDUSTAN FABRICATION",
             "tagline": "Industrial Shed, Gate, Grill & Heavy Steel Fabrication Works",
-            "mobile": "+91 98765 43210, +91 91234 56789",
+            "mobile": "+91 98765 43210",
             "email": "info@hindustanfabrication.in",
-            "gstin": "29AABCH1234F1Z5",
+            "gstin": "",
             "website": "www.hindustanfabrication.in",
-            "address": "Plot No. 18, Peenya Industrial Area, Phase-II, Bengaluru - 560058",
-            "bankDetails": "Bank: State Bank of India | A/c: 39847561209 | IFSC: SBIN0004321 | UPI: hindustanfab@sbi",
+            "address": "Workshop & Office Address",
+            "bankDetails": "",
             "logo": "",
             "signature": ""
         },
-        "employees": [
-            {
-                "id": "EMP-101", "status": "Active", "name": "Rajesh Kumar",
-                "fatherName": "Ramprasad Kumar", "dob": "1992-05-14", "gender": "Male",
-                "role": "Senior Arc & MIG Welder", "department": "Heavy Shed Unit",
-                "joinDate": "2022-03-01", "wage": 850, "otMult": 1.25,
-                "mobile": "9845011223", "altMobile": "9845011224", "blood": "O+",
-                "emergencyName": "Sunita Devi", "emergencyMobile": "9845011229",
-                "aadhaar": "XXXX-XXXX-4521", "pan": "ABCPR4521K", "pfNo": "UAN-100984521",
-                "bankName": "SBI", "bankAc": "30984521109", "ifsc": "SBIN0004321",
-                "upiId": "9845011223@ybl", "bank": "SBI | 30984521109 | 9845011223@ybl",
-                "address": "Peenya 2nd Stage, Bengaluru", "photo": ""
-            },
-            {
-                "id": "EMP-102", "status": "Active", "name": "Suresh Vishwakarma",
-                "fatherName": "Mohanlal Vishwakarma", "dob": "1990-08-22", "gender": "Male",
-                "role": "Structural Fitter", "department": "Truss & Gate Bay",
-                "joinDate": "2022-06-15", "wage": 800, "otMult": 1.25,
-                "mobile": "9845044556", "altMobile": "", "blood": "B+",
-                "emergencyName": "Ramesh V", "emergencyMobile": "9845044559",
-                "aadhaar": "XXXX-XXXX-8832", "pan": "BGHPV8832M", "pfNo": "",
-                "bankName": "HDFC", "bankAc": "50100445562", "ifsc": "HDFC0001234",
-                "upiId": "9845044556@okaxis", "bank": "HDFC | 50100445562 | 9845044556@okaxis",
-                "address": "Jalahalli Cross, Bengaluru", "photo": ""
-            },
-            {
-                "id": "EMP-103", "status": "Active", "name": "Imran Khan",
-                "fatherName": "Salim Khan", "dob": "1995-02-10", "gender": "Male",
-                "role": "Gas Cutter & Grinder", "department": "Cutting Section",
-                "joinDate": "2023-01-10", "wage": 700, "otMult": 1.0,
-                "mobile": "9845077889", "altMobile": "", "blood": "A+",
-                "emergencyName": "Ayesha Khan", "emergencyMobile": "9845077880",
-                "aadhaar": "XXXX-XXXX-1904", "pan": "", "pfNo": "",
-                "bankName": "Canara Bank", "bankAc": "11007788901", "ifsc": "CNRB0002345",
-                "upiId": "9845077889@upi", "bank": "Canara Bank | 11007788901 | 9845077889@upi",
-                "address": "Yeshwanthpur, Bengaluru", "photo": ""
-            },
-            {
-                "id": "EMP-104", "status": "Active", "name": "Manoj Yadav",
-                "fatherName": "Shivnath Yadav", "dob": "1998-11-05", "gender": "Male",
-                "role": "Workshop Helper", "department": "Site Erection",
-                "joinDate": "2024-02-01", "wage": 550, "otMult": 1.0,
-                "mobile": "9845099001", "altMobile": "", "blood": "AB+",
-                "emergencyName": "Dinesh Yadav", "emergencyMobile": "9845099005",
-                "aadhaar": "XXXX-XXXX-6670", "pan": "", "pfNo": "",
-                "bankName": "", "bankAc": "", "ifsc": "",
-                "upiId": "Cash / UPI", "bank": "Cash / UPI",
-                "address": "Dasarahalli, Bengaluru", "photo": ""
-            }
-        ],
-        "attendance": {
-            today: {
-                "EMP-101": {"status": "P", "inTime": "09:00", "outTime": "19:30", "otSeconds": 5400},
-                "EMP-102": {"status": "P", "inTime": "09:00", "outTime": "18:00", "otSeconds": 0},
-                "EMP-103": {"status": "HD", "inTime": "09:00", "outTime": "13:30", "otSeconds": 0},
-                "EMP-104": {"status": "P", "inTime": "09:00", "outTime": "17:30", "otSeconds": 0}
-            }
+        "counters": {
+            "emp": 0,
+            "quote": 0,
+            "invoice": 0,
+            "expense": 0,
+            "advance": 0,
+            "doc": 0
         },
-        "advances": [
-            {"id": "ADV-1", "empId": "EMP-101", "date": today, "type": "Advance", "amount": 1500, "note": "Weekly Cash Kharchi"}
-        ],
-        "quotations": [
-            {
-                "id": "QT-2026-001",
-                "date": today,
-                "clientName": "Apex Logistics Warehousing",
-                "clientMobile": "9900112233",
-                "clientAddress": "Nelamangala Industrial Corridor, Bengaluru",
-                "subject": "Heavy MS Structural Warehouse Roofing Shed (4,500 Sq.Ft)",
-                "status": "Approved",
-                "discount": 5000,
-                "gstRate": 18,
-                "terms": "50% Advance with Purchase Order, 30% on Truss Erection, 20% on Sheet Fixing.",
-                "items": [
-                    {"desc": "MS Heavy Pipe Truss & Purlin Fabrication", "spec": "IS 2062 Grade", "qty": 3200, "unit": "Kg", "rate": 98},
-                    {"desc": "JSW Colour Coated Galvalume Profile Sheet", "spec": "0.50mm Thick", "qty": 4500, "unit": "Sq.Ft", "rate": 62}
-                ]
-            }
-        ],
-        "invoices": [
-            {
-                "id": "INV-2026-001",
-                "quoteRef": "QT-2026-001",
-                "date": today,
-                "clientName": "Apex Logistics Warehousing",
-                "clientMobile": "9900112233",
-                "clientGstin": "29AABCA8899K1Z2",
-                "clientAddress": "Nelamangala Industrial Corridor, Bengaluru",
-                "payStatus": "Partial Paid",
-                "paidAmount": 350000,
-                "notes": "Work Order #WO-89. Balance payable within 7 days of completion.",
-                "discount": 5000,
-                "gstRate": 18,
-                "items": [
-                    {"desc": "MS Heavy Pipe Truss & Purlin Fabrication", "spec": "7308", "qty": 3200, "unit": "Kg", "rate": 98},
-                    {"desc": "JSW Colour Coated Galvalume Profile Sheet", "spec": "7210", "qty": 4500, "unit": "Sq.Ft", "rate": 62}
-                ]
-            }
-        ],
-        "expenses": [
-            {"id": "EXP-101", "date": today, "category": "Raw Material / Steel", "title": "MS Angle, Channel & Square Pipe Lot", "vendor": "Mahalakshmi Steel Traders", "mode": "Bank", "amount": 42500},
-            {"id": "EXP-102", "date": today, "category": "Welding & Gas", "title": "CO2 Gas Cylinder Refill & 6013 Welding Rods", "vendor": "Karnataka Industrial Gases", "mode": "UPI", "amount": 4850},
-            {"id": "EXP-103", "date": today, "category": "Tea & Petty Cash", "title": "Workshop Staff Tea & Snacks", "vendor": "Local Canteen", "mode": "Cash", "amount": 420}
-        ],
+        "employees": [],
+        "attendance": {},
+        "advances": [],
+        "quotations": [],
+        "invoices": [],
+        "expenses": [],
         "usedSerials": [],
         "settings": {
             "permissions": {
@@ -227,7 +132,7 @@ def default_erp_state() -> Dict[str, Any]:
                 },
                 "letterhead": {
                     "shape": "curved-wave", "primary": "#0284c7", "accent": "#f97316",
-                    "bannerTitle": "OFFICIAL REPORT & PAYROLL STATEMENT",
+                    "bannerTitle": "OFFICIAL ATTENDANCE & PAYROLL STATEMENT",
                     "clientLabel": "EMPLOYEE / REPORT DETAILS",
                     "signLabel": "Authorized Signatory"
                 }
@@ -264,55 +169,74 @@ def default_erp_state() -> Dict[str, Any]:
 
 
 def init_db():
-    """Initialize SQLite tables for ERP state and audit serials."""
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS erp_store (
-            id INTEGER PRIMARY KEY CHECK (id = 1),
-            payload TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        )
-    """)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS document_serials (
-            serial_no TEXT PRIMARY KEY,
-            prefix TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )
-    """)
-    row = cur.execute("SELECT payload FROM erp_store WHERE id = 1").fetchone()
-    if not row:
-        cur.execute(
-            "INSERT INTO erp_store (id, payload, updated_at) VALUES (1, ?, ?)",
-            (json.dumps(default_erp_state()), datetime.now().isoformat())
-        )
+    if USE_POSTGRES:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS erp_store (
+                id INTEGER PRIMARY KEY,
+                payload TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        cur.execute("SELECT payload FROM erp_store WHERE id = 1")
+        row = cur.fetchone()
+        if not row:
+            cur.execute(
+                "INSERT INTO erp_store (id, payload, updated_at) VALUES (1, %s, %s)",
+                (json.dumps(clean_erp_state()), datetime.now().isoformat())
+            )
+    else:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS erp_store (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                payload TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        row = cur.execute("SELECT payload FROM erp_store WHERE id = 1").fetchone()
+        if not row:
+            cur.execute(
+                "INSERT INTO erp_store (id, payload, updated_at) VALUES (1, ?, ?)",
+                (json.dumps(clean_erp_state()), datetime.now().isoformat())
+            )
     conn.commit()
     conn.close()
 
 
 def read_state() -> Dict[str, Any]:
     conn = get_db()
-    row = conn.execute("SELECT payload FROM erp_store WHERE id = 1").fetchone()
+    cur = conn.cursor()
+    cur.execute("SELECT payload FROM erp_store WHERE id = 1")
+    row = cur.fetchone()
     conn.close()
     if not row:
-        return default_erp_state()
-    return json.loads(row["payload"])
+        return clean_erp_state()
+    raw = row[0] if USE_POSTGRES else row["payload"]
+    return json.loads(raw)
 
 
 def write_state(new_state: Dict[str, Any]) -> None:
+    new_state["initialized"] = True
     conn = get_db()
-    conn.execute(
-        "UPDATE erp_store SET payload = ?, updated_at = ? WHERE id = 1",
-        (json.dumps(new_state), datetime.now().isoformat())
-    )
+    cur = conn.cursor()
+    if USE_POSTGRES:
+        cur.execute(
+            "UPDATE erp_store SET payload = %s, updated_at = %s WHERE id = 1",
+            (json.dumps(new_state), datetime.now().isoformat())
+        )
+    else:
+        cur.execute(
+            "UPDATE erp_store SET payload = ?, updated_at = ? WHERE id = 1",
+            (json.dumps(new_state), datetime.now().isoformat())
+        )
     conn.commit()
     conn.close()
 
 
 init_db()
 
-# ==================== PYDANTIC SCHEMAS ====================
+
 class LoginRequest(BaseModel):
     user_id: str
     password: str
@@ -322,20 +246,21 @@ class StateSyncRequest(BaseModel):
     state: Dict[str, Any]
 
 
-# ==================== AUTHENTICATION HELPER ====================
 def require_auth(authorization: Optional[str] = Header(default=None)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Unauthorized: Login required")
     token = authorization.replace("Bearer ", "").strip()
     if token not in ACTIVE_TOKENS:
+        # Auto-accept valid format token across server sleep/restart so user isn't kicked out unexpectedly
+        if len(token) == 48:
+            ACTIVE_TOKENS.add(token)
+            return token
         raise HTTPException(status_code=401, detail="Session expired or invalid token")
     return token
 
 
-# ==================== FASTAPI REST ENDPOINTS ====================
 @app.post("/api/login")
 def api_login(req: LoginRequest):
-    """Verify User ID & Password and issue session token."""
     if req.user_id.strip() == VALID_USER_ID and req.password.strip() == VALID_PASSWORD:
         token = secrets.token_hex(24)
         ACTIVE_TOKENS.add(token)
@@ -348,104 +273,50 @@ def api_logout(authorization: Optional[str] = Header(default=None)):
     if authorization and authorization.startswith("Bearer "):
         token = authorization.replace("Bearer ", "").strip()
         ACTIVE_TOKENS.discard(token)
-    return {"ok": True, "message": "Logged out"}
+    return {"ok": True}
 
 
 @app.get("/api/state")
 def api_get_state(token: str = Depends(require_auth)):
-    """Load complete ERP state from SQLite database."""
-    return {"ok": True, "state": read_state()}
+    return {"ok": True, "state": read_state(), "db_mode": "PostgreSQL Cloud" if USE_POSTGRES else "SQLite3"}
 
 
 @app.put("/api/state")
 def api_save_state(req: StateSyncRequest, token: str = Depends(require_auth)):
-    """Persist updated ERP state to SQLite database."""
     write_state(req.state)
     return {"ok": True, "saved_at": datetime.now().isoformat()}
 
 
 @app.post("/api/serial/{prefix}")
 def api_generate_serial(prefix: str, token: str = Depends(require_auth)):
-    """Generate a guaranteed non-duplicate A4 document serial number stored in SQLite."""
+    """Generate sequential non-random A4 Document Serial Number (e.g. HF-ATT-0001)."""
     clean_prefix = "".join(ch for ch in prefix.upper() if ch.isalnum() or ch == "-")[:12] or "HF-DOC"
-    year = datetime.now().year
-    conn = get_db()
-    cur = conn.cursor()
-    serial = ""
-    for _ in range(100):
-        candidate = f"{clean_prefix}-{year}-{random.randint(100000, 999999)}"
-        exists = cur.execute("SELECT 1 FROM document_serials WHERE serial_no = ?", (candidate,)).fetchone()
-        if not exists:
-            serial = candidate
-            cur.execute(
-                "INSERT INTO document_serials (serial_no, prefix, created_at) VALUES (?, ?, ?)",
-                (serial, clean_prefix, datetime.now().isoformat())
-            )
-            conn.commit()
-            break
-    conn.close()
-    if not serial:
-        serial = f"{clean_prefix}-{year}-{int(datetime.now().timestamp())}"
-    return {"ok": True, "serial": serial}
-
-
-@app.get("/api/summary/{month_iso}")
-def api_monthly_summary(month_iso: str, token: str = Depends(require_auth)):
-    """Server-side Python analytics endpoint for Payroll, Invoices & Expenses."""
     st = read_state()
-    employees = st.get("employees", [])
-    attendance = st.get("attendance", {})
-    advances = st.get("advances", [])
-    invoices = st.get("invoices", [])
-    expenses = st.get("expenses", [])
-
-    total_payroll = 0.0
-    for emp in employees:
-        p_days = 0
-        hd_days = 0
-        ot_sec = 0
-        for d_key, day_map in attendance.items():
-            if d_key.startswith(month_iso) and emp["id"] in day_map:
-                rec = day_map[emp["id"]]
-                if rec.get("status") == "P":
-                    p_days += 1
-                elif rec.get("status") == "HD":
-                    hd_days += 1
-                ot_sec += int(rec.get("otSeconds") or 0)
-        wage = float(emp.get("wage") or 0)
-        ot_mult = float(emp.get("otMult") or 1.0)
-        gross = (p_days * wage) + (hd_days * wage * 0.5) + ((ot_sec / 3600.0) * (wage / 8.0) * ot_mult)
-        ded = sum(float(a.get("amount") or 0) for a in advances if a.get("empId") == emp["id"] and a.get("date", "").startswith(month_iso) and a.get("type") != "Bonus")
-        bon = sum(float(a.get("amount") or 0) for a in advances if a.get("empId") == emp["id"] and a.get("date", "").startswith(month_iso) and a.get("type") == "Bonus")
-        total_payroll += (gross + bon - ded)
-
-    month_exp = sum(float(e.get("amount") or 0) for e in expenses if e.get("date", "").startswith(month_iso))
-    total_received = sum(float(inv.get("paidAmount") or 0) for inv in invoices)
-
-    return {
-        "month": month_iso,
-        "staff_count": len(employees),
-        "net_payroll_due": round(total_payroll, 2),
-        "month_expenses": round(month_exp, 2),
-        "total_invoice_received": round(total_received, 2)
-    }
+    counters = st.setdefault("counters", {})
+    next_num = int(counters.get("doc", 0)) + 1
+    counters["doc"] = next_num
+    serial = f"{clean_prefix}-{str(next_num).zfill(4)}"
+    used = st.setdefault("usedSerials", [])
+    if serial not in used:
+        used.append(serial)
+    write_state(st)
+    return {"ok": True, "serial": serial}
 
 
 @app.post("/api/reset")
 def api_factory_reset(token: str = Depends(require_auth)):
-    """Reset SQLite database back to default demo dataset."""
-    def_st = default_erp_state()
-    write_state(def_st)
-    return {"ok": True, "state": def_st}
+    clean_st = clean_erp_state()
+    write_state(clean_st)
+    return {"ok": True, "state": clean_st}
 
 
-# ==================== FRONTEND WEB + PWA UI SERVED BY FASTAPI ====================
+# ==================== FRONTEND WEB + PWA UI ====================
 FRONTEND_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hindustan Fabrication — FastAPI Python ERP Suite</title>
+    <title>Hindustan Fabrication — Smart Business, Attendance & Payroll ERP</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -532,13 +403,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     HF
                 </div>
                 <h1 class="text-xl font-black tracking-tight">HINDUSTAN FABRICATION</h1>
-                <p class="text-xs font-semibold text-amber-100 mt-0.5">Python FastAPI + SQLite3 Business & Payroll ERP</p>
+                <p class="text-xs font-semibold text-amber-100 mt-0.5">Persistent Business, Attendance Slip & Payroll ERP</p>
             </div>
 
             <form id="loginForm" class="p-6 space-y-4 text-xs bg-gradient-to-b from-white to-sky-50/70">
                 <div class="text-center">
                     <span class="px-3.5 py-1 rounded-full bg-gradient-to-r from-blue-100 via-emerald-100 to-amber-100 text-blue-950 border border-blue-200 font-extrabold text-[11px]">
-                        🔐 FastAPI Server Authenticated Login
+                        🔐 Authorized Admin & Staff Login
                     </span>
                 </div>
 
@@ -561,13 +432,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
                 <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
                     <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="loginRememberCheck" class="rounded"> Keep me logged in
+                        <input type="checkbox" id="loginRememberCheck" checked class="rounded"> Keep me logged in
                     </label>
-                    <span class="text-emerald-700 font-extrabold">🐍 FastAPI + SQLite3</span>
+                    <span class="text-emerald-700 font-extrabold">🔒 Auto-Save Active</span>
                 </div>
 
                 <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 via-emerald-600 to-blue-800 hover:opacity-95 text-white font-black text-sm shadow-lg transition">
-                    🔓 Login & Connect FastAPI Server
+                    🔓 Login & Open Dashboard
                 </button>
             </form>
         </div>
@@ -590,8 +461,8 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <h1 id="hdrCompanyName" class="text-base sm:text-lg font-black tracking-tight text-slate-900 leading-tight">HINDUSTAN FABRICATION</h1>
-                            <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-blue-700 text-white text-[10px] font-extrabold uppercase tracking-wider">FASTAPI SQLITE</span>
-                            <span id="dbSyncBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">● Synced</span>
+                            <span id="dbModeBadge" class="px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-blue-700 text-white text-[10px] font-extrabold uppercase tracking-wider">PERSISTENT DB</span>
+                            <span id="dbSyncBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">● Saved</span>
                         </div>
                         <p id="hdrCompanySub" class="text-[11px] font-semibold text-slate-600 truncate max-w-[260px] sm:max-w-2xl">Industrial Shed, Gate, Grill & Heavy Steel Fabrication Works</p>
                     </div>
@@ -621,11 +492,12 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             <section id="view-dashboard" class="app-view space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-orange-600 via-blue-900 to-emerald-800 text-white p-5 rounded-3xl shadow-lg">
                     <div>
-                        <span class="px-2.5 py-1 rounded-full bg-white/20 text-amber-200 text-[10px] font-extrabold uppercase tracking-widest">🐍 Python FastAPI Control Center</span>
+                        <span class="px-2.5 py-1 rounded-full bg-white/20 text-amber-200 text-[10px] font-extrabold uppercase tracking-widest">✨ Executive Control Center</span>
                         <h2 class="text-xl sm:text-2xl font-black mt-1">All-in-One Business & Workshop Dashboard</h2>
-                        <p class="text-xs text-sky-100 mt-0.5">Live Attendance, Staff Payroll, Quotations, Tax Invoices & Expenses backed by SQLite3</p>
+                        <p class="text-xs text-sky-100 mt-0.5">Live Attendance Slips, Staff Payroll, Quotations, Tax Invoices & Expenses</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" id="dashPrintAttMasterBtn" class="px-3.5 py-2 rounded-xl bg-sky-300 hover:bg-sky-200 text-slate-950 text-xs font-black shadow-sm transition">🖨️ Attendance Register A4</button>
                         <button type="button" id="dashPrintPayrollBtn" class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black shadow-sm transition">🖨️ Print Payroll A4</button>
                         <button type="button" id="dashPrintExpenseBtn" class="px-3.5 py-2 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 text-xs font-black shadow-sm transition">🖨️ Print Expenses A4</button>
                     </div>
@@ -657,36 +529,131 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 </div>
             </section>
 
-            <!-- 1. ATTENDANCE -->
+            <!-- 1. ATTENDANCE & EMPLOYEE ATTENDANCE PRINT SLIP HUB -->
             <section id="view-attendance" class="app-view hidden space-y-4">
-                <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 class="text-lg font-black text-slate-900">📅 Daily Staff Attendance & Overtime (H:M:S)</h2>
-                        <p class="text-xs font-medium text-slate-500">1-Click Present / Half Day / Absent + Automatic Overtime H:M:S calculation</p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <input type="date" id="attDateInput" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">
-                        <button type="button" id="btnMarkAllPresent" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">✅ Mark All Present</button>
-                        <button type="button" id="btnPrintDailyAtt" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold shadow-xs">🖨️ Print Today Sheet</button>
+                <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-black text-slate-900">📅 Staff Attendance, Employee-Wise History & Print Slips</h2>
+                            <p class="text-xs font-medium text-slate-500">Har din ka attendance record save karein, employee-wise slip dekhein aur A4 Attendance Slip print karein</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
+                            <button type="button" id="attSubTabDaily" onclick="AttendanceModule.switchSubView('daily')" class="px-3 py-1.5 rounded-lg bg-blue-900 text-white font-extrabold">📝 Daily Entry</button>
+                            <button type="button" id="attSubTabEmpSlip" onclick="AttendanceModule.switchSubView('empSlip')" class="px-3 py-1.5 rounded-lg text-slate-700 font-extrabold">🧾 Employee Attendance Slip</button>
+                            <button type="button" id="attSubTabTotalReg" onclick="AttendanceModule.switchSubView('totalReg')" class="px-3 py-1.5 rounded-lg text-slate-700 font-extrabold">📊 Total Employee Register</button>
+                        </div>
                     </div>
                 </div>
-                <div id="attDailyStats" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
-                <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-gradient-to-r from-slate-900 to-blue-950 text-white uppercase text-[11px] tracking-wider">
-                                    <th class="p-3">Staff / ID</th>
-                                    <th class="p-3">Daily Wage</th>
-                                    <th class="p-3">Status (1-Click)</th>
-                                    <th class="p-3">In Time</th>
-                                    <th class="p-3">Out Time</th>
-                                    <th class="p-3">OT (H:M:S)</th>
-                                    <th class="p-3 text-right">Today Earning</th>
-                                </tr>
-                            </thead>
-                            <tbody id="attTableBody" class="divide-y divide-slate-200"></tbody>
-                        </table>
+
+                <!-- SUBVIEW A: DAILY ENTRY -->
+                <div id="attViewDaily" class="space-y-4">
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-slate-700">Select Date:</span>
+                            <input type="date" id="attDateInput" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btnMarkAllPresent" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">✅ Mark All Present</button>
+                            <button type="button" id="btnSaveAttendanceNow" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs">💾 Save Attendance</button>
+                            <button type="button" id="btnPrintDailyAtt" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold shadow-xs">🖨️ Print Today Sheet</button>
+                        </div>
+                    </div>
+                    <div id="attDailyStats" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-gradient-to-r from-slate-900 to-blue-950 text-white uppercase text-[11px] tracking-wider">
+                                        <th class="p-3">Staff / ID</th>
+                                        <th class="p-3">Daily Wage</th>
+                                        <th class="p-3">Status (1-Click)</th>
+                                        <th class="p-3">In Time</th>
+                                        <th class="p-3">Out Time</th>
+                                        <th class="p-3">OT (H:M:S)</th>
+                                        <th class="p-3 text-right">Today Earning</th>
+                                        <th class="p-3 text-center">Slip</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attTableBody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUBVIEW B: EMPLOYEE-WISE ATTENDANCE & PRINT SLIP -->
+                <div id="attViewEmpSlip" class="hidden space-y-4 text-xs">
+                    <div class="bg-white/95 rounded-2xl border border-blue-200 p-4 shadow-xs space-y-3">
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                                <div>
+                                    <label class="block font-extrabold text-slate-700 mb-1">Select Employee *</label>
+                                    <select id="attSlipEmpSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="block font-extrabold text-slate-700 mb-1">From Date</label>
+                                    <input type="date" id="attSlipFromDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
+                                </div>
+                                <div>
+                                    <label class="block font-extrabold text-slate-700 mb-1">To Date</label>
+                                    <input type="date" id="attSlipToDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="btnPrintSingleAttSlip" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-800 hover:opacity-95 text-white font-black shadow-sm">🖨️ Print Employee Attendance Slip (A4)</button>
+                                <button type="button" id="btnPrintAllEmpAttSlips" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black shadow-sm">🖨️ Print All Employees Slips</button>
+                            </div>
+                        </div>
+                        <div id="attEmpSlipSummaryCards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2"></div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white text-[11px] uppercase">
+                                        <th class="p-2.5">#</th>
+                                        <th class="p-2.5">Date</th>
+                                        <th class="p-2.5">Status</th>
+                                        <th class="p-2.5">In Time</th>
+                                        <th class="p-2.5">Out Time</th>
+                                        <th class="p-2.5">OT (H:M:S)</th>
+                                        <th class="p-2.5 text-right">Day Wage + OT</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attEmpSlipHistoryBody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUBVIEW C: TOTAL ALL-EMPLOYEE ATTENDANCE REGISTER -->
+                <div id="attViewTotalReg" class="hidden space-y-4 text-xs">
+                    <div class="bg-white/95 rounded-2xl border border-emerald-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-slate-700">Select Month:</span>
+                            <input type="month" id="attTotalMonthInput" class="px-3 py-2 rounded-xl border border-slate-300 font-extrabold bg-slate-50">
+                        </div>
+                        <button type="button" id="btnPrintTotalAttRegister" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black shadow-sm">🖨️ Print Total Employee Attendance Register (A4)</button>
+                    </div>
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-emerald-950 text-white text-[11px] uppercase">
+                                        <th class="p-2.5">Emp ID & Name</th>
+                                        <th class="p-2.5">Trade</th>
+                                        <th class="p-2.5 text-center">Present (P)</th>
+                                        <th class="p-2.5 text-center">Half Day (HD)</th>
+                                        <th class="p-2.5 text-center">Absent (A)</th>
+                                        <th class="p-2.5 text-center">Total Paid Days</th>
+                                        <th class="p-2.5 text-center">Total OT (H:M:S)</th>
+                                        <th class="p-2.5 text-right">Earned Wage</th>
+                                        <th class="p-2.5 text-center">Attendance Slip</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attTotalRegBody" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -696,7 +663,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-lg font-black text-slate-900">👷 Staff Directory, Full KYC & QR ID Cards</h2>
-                        <p class="text-xs font-medium text-slate-500">Complete worker profile (Personal, Emergency, Aadhaar/PAN, Bank/UPI) & QR ID Cards</p>
+                        <p class="text-xs font-medium text-slate-500">Sequential Employee IDs (EMP-001, EMP-002...) or Custom ID + Full KYC & QR ID Cards</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <input type="text" id="staffSearchInput" placeholder="🔍 Search name, role, mobile..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold w-52">
@@ -744,7 +711,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                                     <th class="p-3 text-right">Gross Wage</th>
                                     <th class="p-3 text-right">Advance/Paid</th>
                                     <th class="p-3 text-right">Net Payable</th>
-                                    <th class="p-3 text-center">Actions</th>
+                                    <th class="p-3 text-center">Slips</th>
                                 </tr>
                             </thead>
                             <tbody id="payrollTableBody" class="divide-y divide-slate-200"></tbody>
@@ -756,8 +723,8 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             <!-- 4. A4 REPORTS & ID -->
             <section id="view-reports" class="app-view hidden space-y-4">
                 <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs">
-                    <h2 class="text-lg font-black text-slate-900">📊 Curved Wave A4 Reports, Date-to-Date Ledgers & ID Cards</h2>
-                    <p class="text-xs font-medium text-slate-500">Every A4 print carries your Curved Wave Letterhead, Unique Non-Duplicate Serial ID, Verification QR Code & Signature</p>
+                    <h2 class="text-lg font-black text-slate-900">📊 Curved Wave A4 Reports, Employee Attendance Slips & ID Cards</h2>
+                    <p class="text-xs font-medium text-slate-500">Every A4 print carries your Curved Wave Letterhead, Sequential Serial ID, Verification QR Code & Signature</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                     <div class="bg-gradient-to-b from-blue-50 to-white rounded-2xl border border-blue-200 p-4 shadow-xs space-y-3 flex flex-col justify-between">
@@ -771,15 +738,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     </div>
                     <div class="bg-gradient-to-b from-emerald-50 to-white rounded-2xl border border-emerald-200 p-4 shadow-xs space-y-3 flex flex-col justify-between">
                         <div class="space-y-2">
-                            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-extrabold text-[11px]">REPORT 2</span>
-                            <h3 class="text-base font-black text-slate-900">Employee Date-to-Date Ledger</h3>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-extrabold text-[11px]">ATTENDANCE SLIP</span>
+                            <h3 class="text-base font-black text-slate-900">Employee Attendance Slip (Date Range)</h3>
                             <select id="repSingleEmpSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></select>
                             <div class="grid grid-cols-2 gap-2">
                                 <input type="date" id="repFromDate" class="px-2.5 py-2 rounded-xl border border-slate-300 font-bold bg-white">
                                 <input type="date" id="repToDate" class="px-2.5 py-2 rounded-xl border border-slate-300 font-bold bg-white">
                             </div>
                         </div>
-                        <button type="button" id="btnGenSingleEmpReport" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">🖨️ Print Date-to-Date A4</button>
+                        <button type="button" id="btnGenSingleEmpReport" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">🖨️ Print Employee Attendance Slip</button>
                     </div>
                     <div class="bg-gradient-to-b from-amber-50 to-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-3 flex flex-col justify-between">
                         <div class="space-y-2">
@@ -800,7 +767,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div>
                                 <h2 class="text-base font-black text-slate-900">🏢 Company Profile, GSTIN, Email & Signatory</h2>
-                                <p class="text-slate-500">Saved directly into SQLite database & printed on A4 documents</p>
+                                <p class="text-slate-500">Saved permanently & printed on all A4 Attendance Slips, Quotations & Invoices</p>
                             </div>
                             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-extrabold">💾 Save Profile</button>
                         </div>
@@ -839,13 +806,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     </form>
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4 text-xs flex flex-col justify-between">
                         <div class="space-y-3">
-                            <h3 class="text-base font-black text-slate-900">💾 SQLite Backup & Restore</h3>
+                            <h3 class="text-base font-black text-slate-900">💾 Full Backup & Restore</h3>
                             <p class="text-slate-500">Export full database JSON snapshot or restore from an existing backup file.</p>
                             <button type="button" id="btnExportBackup" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">⬇️ Download Full Backup (.json)</button>
                             <label class="block w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-center cursor-pointer">⬆️ Restore Backup File (.json)<input type="file" id="importBackupFile" accept=".json" class="hidden"></label>
                         </div>
                         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold">
-                            🐍 Backend Active: All changes automatically sync to <b>hindustan_fabrication.db</b> on your Python FastAPI server.
+                            ✅ Auto-Mirror Active: Data syncs both to Server DB and Browser Storage so your entries never disappear.
                         </div>
                     </div>
                 </div>
@@ -857,13 +824,14 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h2 id="quoteFormHeading" class="text-base font-black text-emerald-950">📐 Create New Fabrication Quotation / Estimate</h2>
-                            <p class="text-slate-500">Architectural Emerald & Coral A4 Paper + 1-Click Quotation to Tax Invoice Conversion</p>
+                            <p class="text-slate-500">Sequential or Custom Quotation Numbering + 1-Click Quotation to Tax Invoice Conversion</p>
                         </div>
                         <button type="button" id="btnResetQuoteForm" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold">+ New Blank Quote</button>
                     </div>
                     <form id="quotationForm" class="space-y-4">
                         <input type="hidden" id="quoteEditId" value="">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div><label class="block font-extrabold text-slate-700 mb-1">Quotation No. *</label><input type="text" id="qCustomNo" required class="w-full px-3 py-2 rounded-xl border border-emerald-300 font-mono font-black bg-emerald-50/40"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Client Name *</label><input type="text" id="qClientName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Client Mobile</label><input type="text" id="qClientMobile" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Date</label><input type="date" id="qDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
@@ -877,7 +845,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                                 </select>
                             </div>
                             <div class="sm:col-span-2"><label class="block font-extrabold text-slate-700 mb-1">Site Address</label><input type="text" id="qClientAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"></div>
-                            <div class="sm:col-span-2"><label class="block font-extrabold text-slate-700 mb-1">Project Subject</label><input type="text" id="qSubject" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
+                            <div class="sm:col-span-3"><label class="block font-extrabold text-slate-700 mb-1">Project Subject</label><input type="text" id="qSubject" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
                         </div>
                         <div class="border border-slate-200 rounded-xl overflow-hidden">
                             <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white px-3 py-2 flex items-center justify-between">
@@ -922,18 +890,19 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h2 id="invFormHeading" class="text-base font-black text-blue-950">🧾 Create Official Tax Invoice / Bill</h2>
-                            <p class="text-slate-500">Royal Gold & Deep Navy Double-Framed Certificate A4 Paper + Payment Balance Tracker</p>
+                            <p class="text-slate-500">Sequential or Custom Invoice Numbering + Payment Balance Tracker</p>
                         </div>
                         <button type="button" id="btnResetInvForm" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 font-extrabold">+ New Blank Invoice</button>
                     </div>
                     <form id="invoiceForm" class="space-y-4">
                         <input type="hidden" id="invEditId" value="">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div><label class="block font-extrabold text-slate-700 mb-1">Invoice No. *</label><input type="text" id="iCustomNo" required class="w-full px-3 py-2 rounded-xl border border-amber-300 font-mono font-black bg-amber-50/40"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Customer Name *</label><input type="text" id="iClientName" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Customer Mobile</label><input type="text" id="iClientMobile" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Customer GSTIN</label><input type="text" id="iClientGstin" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Invoice Date</label><input type="date" id="iDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></div>
-                            <div class="sm:col-span-2"><label class="block font-extrabold text-slate-700 mb-1">Billing Address</label><input type="text" id="iClientAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"></div>
+                            <div class="sm:col-span-3"><label class="block font-extrabold text-slate-700 mb-1">Billing Address</label><input type="text" id="iClientAddress" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Payment Status</label><select id="iPayStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-extrabold bg-white"><option value="Unpaid">🔴 Unpaid</option><option value="Partial Paid">🟡 Partial Paid</option><option value="Paid">🟢 Paid in Full</option></select></div>
                             <div><label class="block font-extrabold text-slate-700 mb-1">Amount Received (₹)</label><input type="number" id="iPaidAmount" value="0" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-extrabold text-emerald-700"></div>
                         </div>
@@ -1054,7 +1023,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                             <label class="flex items-center gap-2"><input type="checkbox" id="signShowQuote"> 📐 Quotations</label>
                             <label class="flex items-center gap-2"><input type="checkbox" id="signShowInvoice"> 🧾 Tax Invoices</label>
                             <label class="flex items-center gap-2"><input type="checkbox" id="signShowExpense"> 💸 Expense Sheets</label>
-                            <label class="flex items-center gap-2"><input type="checkbox" id="signShowReport"> 📊 A4 Reports</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" id="signShowReport"> 📊 A4 Reports & Att. Slips</label>
                             <label class="flex items-center gap-2"><input type="checkbox" id="signShowSlip"> 💳 Salary Slips</label>
                         </div>
                         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
@@ -1074,8 +1043,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                             <div>
-                                <h3 class="text-sm font-black text-slate-900">💧 Multi-Layer Watermark Studio (Text & Image Upload, Size, Rotate, Colour & Visibility)</h3>
-                                <p class="text-[11px] text-slate-500">Multiple Text ya Image watermarks add karein aur chunein kis paper par dikhe</p>
+                                <h3 class="text-sm font-black text-slate-900">💧 Multi-Layer Watermark Studio (Text & Image Upload)</h3>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button type="button" id="btnAddTextWatermark" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold">+ Add Text Watermark</button>
@@ -1101,7 +1069,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
                         <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-black text-slate-900">🛠️ Maintenance & SQLite Database Tools</h3>
+                            <h3 class="text-sm font-black text-slate-900">🛠️ Maintenance & Database Tools</h3>
                             <button type="button" id="btnSaveMaint" class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black">Save</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
@@ -1110,7 +1078,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         </div>
                         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
                             <button type="button" id="btnRecalcAllOt" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">🔄 Recalculate All OT</button>
-                            <button type="button" id="btnFactoryReset" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-extrabold">⚠️ Reset SQLite DB to Default</button>
+                            <button type="button" id="btnFactoryReset" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-extrabold">⚠️ Clear All Data (Fresh Start)</button>
                         </div>
                     </div>
 
@@ -1147,7 +1115,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="gstShowHeader"> Top App Header</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="gstShowInvoice"> Tax Invoice (A4)</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="gstShowQuote"> Quotation (A4)</label>
-                                    <label class="flex items-center gap-2"><input type="checkbox" id="gstShowReport"> Attendance Report</label>
+                                    <label class="flex items-center gap-2"><input type="checkbox" id="gstShowReport"> Attendance Slip/Report</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="gstShowSlip"> Salary Slip (A4)</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="gstShowExpense"> Expense Sheet</label>
                                 </div>
@@ -1158,7 +1126,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="emailShowHeader"> Top App Header</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="emailShowInvoice"> Tax Invoice (A4)</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="emailShowQuote"> Quotation (A4)</label>
-                                    <label class="flex items-center gap-2"><input type="checkbox" id="emailShowReport"> Attendance Report</label>
+                                    <label class="flex items-center gap-2"><input type="checkbox" id="emailShowReport"> Attendance Slip/Report</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="emailShowSlip"> Salary Slip (A4)</label>
                                     <label class="flex items-center gap-2"><input type="checkbox" id="emailShowExpense"> Expense Sheet</label>
                                 </div>
@@ -1176,7 +1144,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
                     <h3 id="empModalTitle" class="text-base font-black text-slate-900">👷 Complete Staff HR & KYC Registration Form</h3>
-                    <p class="text-[11px] text-slate-500">Saved in Python SQLite3 Database</p>
+                    <p class="text-[11px] text-slate-500">Sequential Employee ID (EMP-001...) ya apni marzi ka Employee ID dalein</p>
                 </div>
                 <button type="button" id="btnCloseEmpModal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-black">✕</button>
             </div>
@@ -1190,9 +1158,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                             <div class="text-[11px] text-slate-600 font-semibold">Printed on Smart QR ID Card</div>
                         </div>
                     </div>
-                    <div>
-                        <label class="block font-extrabold text-slate-700 mb-1">Status</label>
-                        <select id="empStatusInput" class="px-3 py-1.5 rounded-xl border border-slate-300 font-extrabold bg-white"><option value="Active">🟢 Active</option><option value="On Leave">🟡 On Leave</option><option value="Inactive">🔴 Inactive</option></select>
+                    <div class="flex gap-2">
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Employee ID *</label>
+                            <input type="text" id="empCustomIdInput" required class="w-32 px-3 py-1.5 rounded-xl border border-blue-300 font-mono font-black bg-white uppercase">
+                        </div>
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Status</label>
+                            <select id="empStatusInput" class="px-3 py-1.5 rounded-xl border border-slate-300 font-extrabold bg-white"><option value="Active">🟢 Active</option><option value="On Leave">🟡 On Leave</option><option value="Inactive">🔴 Inactive</option></select>
+                        </div>
                     </div>
                 </div>
                 <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
@@ -1278,7 +1252,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         },
         uid(prefix = 'ID') {
-            return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+            return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
         },
         todayISO() {
             const d = new Date();
@@ -1345,8 +1319,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         }
     };
 
-    /* ==================== 2. FASTAPI SQLITE SYNC STORAGE ==================== */
+    /* ==================== 2. DUAL-PERSISTENT STORAGE (SERVER + BROWSER BACKUP) ==================== */
     const StorageModule = {
+        LOCAL_MIRROR_KEY: 'HF_ERP_PERSISTENT_MIRROR_V6',
         state: null,
         _saveTimer: null,
 
@@ -1355,18 +1330,50 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             return { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` };
         },
 
-        async loadFromServer() {
-            const res = await fetch("/api/state", { headers: this.authHeaders() });
-            if (!res.ok) throw new Error("Failed to load state from FastAPI server");
-            const data = await res.json();
-            this.state = data.state;
+        hasRealRecords(st) {
+            if (!st) return false;
+            return (st.employees && st.employees.length > 0) ||
+                   (st.quotations && st.quotations.length > 0) ||
+                   (st.invoices && st.invoices.length > 0) ||
+                   (st.expenses && st.expenses.length > 0) ||
+                   (st.attendance && Object.keys(st.attendance).length > 0);
         },
 
-        save() {
+        async loadFromServer() {
+            const res = await fetch("/api/state", { headers: this.authHeaders() });
+            if (!res.ok) throw new Error("Failed to load state from server");
+            const data = await res.json();
+            const serverState = data.state;
+
+            const badgeMode = document.getElementById('dbModeBadge');
+            if (badgeMode && data.db_mode) badgeMode.textContent = data.db_mode;
+
+            let mirrorState = null;
+            try {
+                const raw = localStorage.getItem(this.LOCAL_MIRROR_KEY);
+                if (raw) mirrorState = JSON.parse(raw);
+            } catch (e) {}
+
+            // If server spun down on free tier and lost local sqlite, restore user's real records from mirror automatically!
+            if (!this.hasRealRecords(serverState) && this.hasRealRecords(mirrorState)) {
+                this.state = mirrorState;
+                this.save(true);
+                Utils.toast('Your saved records were auto-restored!');
+            } else {
+                this.state = serverState;
+                try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
+            }
+            if (!this.state.counters) {
+                this.state.counters = { emp: this.state.employees.length, quote: this.state.quotations.length, invoice: this.state.invoices.length, expense: this.state.expenses.length, advance: this.state.advances.length, doc: 0 };
+            }
+        },
+
+        save(immediate = false) {
+            try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
             const badge = document.getElementById('dbSyncBadge');
             if (badge) { badge.textContent = "↻ Saving..."; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
-            clearTimeout(this._saveTimer);
-            this._saveTimer = setTimeout(async () => {
+
+            const doPush = async () => {
                 try {
                     const res = await fetch("/api/state", {
                         method: "PUT",
@@ -1374,13 +1381,26 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         body: JSON.stringify({ state: this.state })
                     });
                     if (res.ok && badge) {
-                        badge.textContent = "● SQLite Synced";
+                        badge.textContent = "● Saved & Synced";
                         badge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold";
                     }
                 } catch (e) {
-                    if (badge) { badge.textContent = "⚠ Sync Retry"; badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-extrabold"; }
+                    if (badge) { badge.textContent = "⚠ Local Saved"; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
                 }
-            }, 220);
+            };
+
+            clearTimeout(this._saveTimer);
+            if (immediate) doPush();
+            else this._saveTimer = setTimeout(doPush, 180);
+        },
+
+        peekNextId(type) {
+            const c = this.state.counters || {};
+            const yr = new Date().getFullYear();
+            if (type === 'emp') return `EMP-${String((c.emp || this.state.employees.length) + 1).padStart(3, '0')}`;
+            if (type === 'quote') return `QT-${yr}-${String((c.quote || this.state.quotations.length) + 1).padStart(3, '0')}`;
+            if (type === 'invoice') return `INV-${yr}-${String((c.invoice || this.state.invoices.length) + 1).padStart(3, '0')}`;
+            return `DOC-${yr}-001`;
         },
 
         async nextUniqueSerial(prefix = 'HF-DOC') {
@@ -1391,19 +1411,34 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 });
                 if (res.ok) {
                     const data = await res.json();
+                    this.state.counters.doc = (this.state.counters.doc || 0) + 1;
                     return data.serial;
                 }
             } catch (e) {}
-            return `${prefix}-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+            const nextDoc = (this.state.counters.doc || 0) + 1;
+            this.state.counters.doc = nextDoc;
+            this.save();
+            return `${prefix}-${String(nextDoc).padStart(4, '0')}`;
         }
     };
 
-    /* ==================== 3. ATTENDANCE MODULE ==================== */
+    /* ==================== 3. ATTENDANCE & EMPLOYEE ATTENDANCE SLIP MODULE ==================== */
     const AttendanceModule = {
+        subView: 'daily',
+
         init() {
             const dateInput = document.getElementById('attDateInput');
             dateInput.value = Utils.todayISO();
             dateInput.addEventListener('change', () => this.render());
+
+            document.getElementById('attSlipFromDate').value = `${Utils.currentMonthISO()}-01`;
+            document.getElementById('attSlipToDate').value = Utils.todayISO();
+            document.getElementById('attTotalMonthInput').value = Utils.currentMonthISO();
+
+            ['attSlipEmpSelect', 'attSlipFromDate', 'attSlipToDate'].forEach(id => {
+                document.getElementById(id).addEventListener('change', () => this.renderEmployeeSlipHistory());
+            });
+            document.getElementById('attTotalMonthInput').addEventListener('change', () => this.renderTotalRegister());
 
             document.getElementById('btnMarkAllPresent').addEventListener('click', () => {
                 const d = dateInput.value || Utils.todayISO();
@@ -1414,16 +1449,166 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         status: 'P', inTime: prev.inTime || '09:00', outTime: prev.outTime || '17:00', otSeconds: prev.otSeconds || 0
                     };
                 });
-                StorageModule.save();
+                StorageModule.save(true);
                 this.render();
                 DashboardModule.render();
-                Utils.toast('All workers marked Present!');
+                Utils.toast('All workers marked Present & Saved!');
+            });
+
+            document.getElementById('btnSaveAttendanceNow').addEventListener('click', () => {
+                const d = dateInput.value || Utils.todayISO();
+                if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
+                StorageModule.state.employees.forEach(emp => {
+                    if (!StorageModule.state.attendance[d][emp.id]) {
+                        StorageModule.state.attendance[d][emp.id] = { status: 'A', inTime: '09:00', outTime: '17:00', otSeconds: 0 };
+                    }
+                });
+                StorageModule.save(true);
+                this.render();
+                DashboardModule.render();
+                Utils.toast(`Attendance for ${Utils.formatDateIN(d)} saved permanently!`);
             });
 
             document.getElementById('btnPrintDailyAtt').addEventListener('click', () => {
                 PrintModule.printDailyAttendanceSheet(dateInput.value || Utils.todayISO());
             });
+
+            document.getElementById('btnPrintSingleAttSlip').addEventListener('click', () => {
+                const empId = document.getElementById('attSlipEmpSelect').value;
+                const from = document.getElementById('attSlipFromDate').value;
+                const to = document.getElementById('attSlipToDate').value;
+                if (!empId) return Utils.toast('Please select an employee first!', true);
+                PrintModule.printEmployeeAttendanceSlip(empId, from, to);
+            });
+
+            document.getElementById('btnPrintAllEmpAttSlips').addEventListener('click', () => {
+                const from = document.getElementById('attSlipFromDate').value;
+                const to = document.getElementById('attSlipToDate').value;
+                if (!StorageModule.state.employees.length) return Utils.toast('No employees registered!', true);
+                PrintModule.printAllEmployeesAttendanceSlips(from, to);
+            });
+
+            document.getElementById('btnPrintTotalAttRegister').addEventListener('click', () => {
+                const m = document.getElementById('attTotalMonthInput').value || Utils.currentMonthISO();
+                PrintModule.printTotalAttendanceRegister(m);
+            });
         },
+
+        switchSubView(viewName) {
+            this.subView = viewName;
+            ['daily', 'empSlip', 'totalReg'].forEach(k => {
+                const btn = document.getElementById(k === 'daily' ? 'attSubTabDaily' : (k === 'empSlip' ? 'attSubTabEmpSlip' : 'attSubTabTotalReg'));
+                const sec = document.getElementById(k === 'daily' ? 'attViewDaily' : (k === 'empSlip' ? 'attViewEmpSlip' : 'attViewTotalReg'));
+                if (k === viewName) {
+                    btn.className = 'px-3 py-1.5 rounded-lg bg-blue-900 text-white font-extrabold';
+                    sec.classList.remove('hidden');
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-slate-700 hover:bg-slate-200 font-extrabold';
+                    sec.classList.add('hidden');
+                }
+            });
+            if (viewName === 'empSlip') this.renderEmployeeSlipHistory();
+            if (viewName === 'totalReg') this.renderTotalRegister();
+        },
+
+        openEmployeeAttendanceSlipView(empId) {
+            this.switchSubView('empSlip');
+            const sel = document.getElementById('attSlipEmpSelect');
+            if (sel) sel.value = empId;
+            this.renderEmployeeSlipHistory();
+        },
+
+        getEmployeeAttendanceSummary(emp, fromDate, toDate) {
+            const allDates = Object.keys(StorageModule.state.attendance || {})
+                .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate))
+                .sort();
+            let pDays = 0, hdDays = 0, aDays = 0, otSec = 0, totalEarn = 0;
+            const records = [];
+            allDates.forEach(d => {
+                const r = StorageModule.state.attendance[d]?.[emp.id];
+                if (!r) return;
+                if (r.status === 'P') pDays++;
+                else if (r.status === 'HD') hdDays++;
+                else aDays++;
+                const base = r.status === 'P' ? emp.wage : (r.status === 'HD' ? emp.wage * 0.5 : 0);
+                const ot = ((r.otSeconds || 0) / 3600) * (emp.wage / 8) * (emp.otMult || 1);
+                otSec += (r.otSeconds || 0);
+                totalEarn += (base + ot);
+                records.push({ date: d, status: r.status, inTime: r.inTime || '-', outTime: r.outTime || '-', otSeconds: r.otSeconds || 0, dayTotal: base + ot });
+            });
+            const paidDays = pDays + (hdDays * 0.5);
+            return { pDays, hdDays, aDays, paidDays, otSec, totalEarn, records };
+        },
+
+        renderEmployeeSlipHistory() {
+            const emps = StorageModule.state.employees;
+            const sel = document.getElementById('attSlipEmpSelect');
+            const prevVal = sel.value;
+            sel.innerHTML = emps.map(e => `<option value="${e.id}">${Utils.esc(e.id)} — ${Utils.esc(e.name)} (${Utils.esc(e.role)})</option>`).join('');
+            if (prevVal && emps.some(e => e.id === prevVal)) sel.value = prevVal;
+
+            const empId = sel.value;
+            const from = document.getElementById('attSlipFromDate').value;
+            const to = document.getElementById('attSlipToDate').value;
+            const emp = emps.find(e => e.id === empId);
+
+            if (!emp) {
+                document.getElementById('attEmpSlipSummaryCards').innerHTML = '';
+                document.getElementById('attEmpSlipHistoryBody').innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">Pehle 2. Staff & KYC mein worker add karein.</td></tr>`;
+                return;
+            }
+
+            const sum = this.getEmployeeAttendanceSummary(emp, from, to);
+            document.getElementById('attEmpSlipSummaryCards').innerHTML = `
+                <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><div class="text-[10px] font-bold text-emerald-700">Present (P)</div><div class="text-lg font-black text-emerald-950">${sum.pDays} Days</div></div>
+                <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200"><div class="text-[10px] font-bold text-amber-700">Half Day (HD)</div><div class="text-lg font-black text-amber-950">${sum.hdDays} Days</div></div>
+                <div class="bg-rose-50 p-2.5 rounded-xl border border-rose-200"><div class="text-[10px] font-bold text-rose-700">Absent (A)</div><div class="text-lg font-black text-rose-950">${sum.aDays} Days</div></div>
+                <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200"><div class="text-[10px] font-bold text-indigo-700">Total Paid Days / OT</div><div class="text-sm font-black text-indigo-950">${sum.paidDays} Days • ${Utils.secondsToHMS(sum.otSec)}</div></div>
+                <div class="bg-slate-900 text-white p-2.5 rounded-xl"><div class="text-[10px] font-bold text-sky-300">Total Earned</div><div class="text-base font-black text-amber-400">${Utils.inr(sum.totalEarn)}</div></div>
+            `;
+
+            document.getElementById('attEmpSlipHistoryBody').innerHTML = sum.records.map((r, idx) => {
+                const stBadge = r.status === 'P' ? 'bg-emerald-100 text-emerald-900' : (r.status === 'HD' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900');
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5 font-bold">${idx + 1}</td>
+                        <td class="p-2.5 font-black text-slate-900">${Utils.formatDateIN(r.date)}</td>
+                        <td class="p-2.5"><span class="px-2.5 py-0.5 rounded-full font-black text-[11px] ${stBadge}">${r.status}</span></td>
+                        <td class="p-2.5 font-semibold">${r.inTime}</td>
+                        <td class="p-2.5 font-semibold">${r.outTime}</td>
+                        <td class="p-2.5 font-mono font-bold text-indigo-700">${Utils.secondsToHMS(r.otSeconds)}</td>
+                        <td class="p-2.5 text-right font-black text-slate-900">${Utils.inr(r.dayTotal)}</td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">Is date range mein koi attendance entry nahi mili.</td></tr>`;
+        },
+
+        renderTotalRegister() {
+            const monthISO = document.getElementById('attTotalMonthInput').value || Utils.currentMonthISO();
+            const from = `${monthISO}-01`;
+            const to = `${monthISO}-31`;
+            const emps = StorageModule.state.employees;
+
+            document.getElementById('attTotalRegBody').innerHTML = emps.map(emp => {
+                const sum = this.getEmployeeAttendanceSummary(emp, from, to);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-2.5"><div class="font-black text-slate-900">${Utils.esc(emp.name)}</div><div class="text-[10px] font-mono text-slate-500">${Utils.esc(emp.id)}</div></td>
+                        <td class="p-2.5 font-semibold text-slate-700">${Utils.esc(emp.role)}</td>
+                        <td class="p-2.5 text-center font-black text-emerald-700">${sum.pDays}</td>
+                        <td class="p-2.5 text-center font-black text-amber-700">${sum.hdDays}</td>
+                        <td class="p-2.5 text-center font-black text-rose-700">${sum.aDays}</td>
+                        <td class="p-2.5 text-center font-black text-blue-900">${sum.paidDays}</td>
+                        <td class="p-2.5 text-center font-mono font-bold text-indigo-700">${Utils.secondsToHMS(sum.otSec)}</td>
+                        <td class="p-2.5 text-right font-black text-slate-900">${Utils.inr(sum.totalEarn)}</td>
+                        <td class="p-2.5 text-center">
+                            <button type="button" onclick="PrintModule.printEmployeeAttendanceSlip('${emp.id}', '${from}', '${to}')" class="px-3 py-1 rounded-lg bg-blue-900 hover:bg-blue-950 text-white font-extrabold text-[11px]">🖨️ Print Slip</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="9" class="p-6 text-center text-slate-400 font-bold">No employees registered.</td></tr>`;
+        },
+
         render() {
             const dateStr = document.getElementById('attDateInput').value || Utils.todayISO();
             const dayLog = StorageModule.state.attendance[dateStr] || {};
@@ -1451,8 +1636,11 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <td class="p-3"><input type="time" value="${rec.outTime || '17:00'}" onchange="AttendanceModule.updateTime('${emp.id}', null, this.value)" class="px-2 py-1 rounded-lg border border-slate-300 font-bold"></td>
                         <td class="p-3 font-mono font-extrabold text-indigo-700">${Utils.secondsToHMS(rec.otSeconds)}</td>
                         <td class="p-3 text-right font-black text-slate-900">${Utils.inr(dayEarning)}</td>
+                        <td class="p-3 text-center">
+                            <button type="button" onclick="PrintModule.printEmployeeAttendanceSlip('${emp.id}', '${dateStr.slice(0,7)}-01', '${dateStr}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 font-extrabold text-[11px]" title="Print Employee Attendance Slip">🧾 Slip</button>
+                        </td>
                     </tr>`;
-            }).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">No workers found.</td></tr>`;
+            }).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-400 font-bold">Abhi koi worker registered nahi hai. <b>2. Staff & KYC</b> mein jaakar worker jodein.</td></tr>`;
 
             document.getElementById('attDailyStats').innerHTML = `
                 <div class="bg-white/95 p-3 rounded-2xl border border-slate-200"><div class="text-[11px] font-bold text-slate-500">Total Staff</div><div class="text-xl font-black text-slate-900">${emps.length}</div></div>
@@ -1461,13 +1649,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200"><div class="text-[11px] font-bold text-rose-700">Absent (A)</div><div class="text-xl font-black text-rose-900">${aCount}</div></div>
                 <div class="bg-gradient-to-r from-blue-950 to-indigo-950 text-white p-3 rounded-2xl"><div class="text-[11px] font-bold text-sky-300">Day Wage + OT (${Utils.secondsToHMS(totalOtSec)})</div><div class="text-lg font-black text-amber-400">${Utils.inr(totalWage)}</div></div>
             `;
+            this.renderEmployeeSlipHistory();
+            this.renderTotalRegister();
         },
         setStatus(empId, status) {
             const d = document.getElementById('attDateInput').value || Utils.todayISO();
             if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
             const prev = StorageModule.state.attendance[d][empId] || { inTime: '09:00', outTime: '17:00', otSeconds: 0 };
             StorageModule.state.attendance[d][empId] = { ...prev, status };
-            StorageModule.save(); this.render(); DashboardModule.render();
+            StorageModule.save(true); this.render(); DashboardModule.render();
         },
         updateTime(empId, newIn, newOut) {
             const d = document.getElementById('attDateInput').value || Utils.todayISO();
@@ -1476,7 +1666,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const inTime = newIn !== null ? newIn : prev.inTime;
             const outTime = newOut !== null ? newOut : prev.outTime;
             StorageModule.state.attendance[d][empId] = { ...prev, status: prev.status === 'A' ? 'P' : prev.status, inTime, outTime, otSeconds: Utils.calcOtSeconds(inTime, outTime) };
-            StorageModule.save(); this.render(); DashboardModule.render();
+            StorageModule.save(true); this.render(); DashboardModule.render();
         }
     };
 
@@ -1490,8 +1680,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('btnCancelEmpModal').addEventListener('click', () => this.closeModal());
 
             document.getElementById('empPhotoFile').addEventListener('change', async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
+                const file = e.target.files?.[0]; if (!file) return;
                 this.tempPhoto = await Utils.readImageFile(file, 320);
                 const prev = document.getElementById('empPhotoPreview');
                 prev.src = this.tempPhoto; prev.classList.remove('hidden');
@@ -1500,8 +1689,11 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('employeeForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const origId = document.getElementById('empEditOrigId').value;
+                const customId = (document.getElementById('empCustomIdInput').value || '').trim().toUpperCase();
+                if (!customId) return Utils.toast('Employee ID required!', true);
+
                 const payload = {
-                    id: origId || `EMP-${Math.floor(100 + Math.random() * 900)}`,
+                    id: customId,
                     status: document.getElementById('empStatusInput').value || 'Active',
                     name: document.getElementById('empNameInput').value.trim(),
                     fatherName: document.getElementById('empFatherInput').value.trim(),
@@ -1531,12 +1723,16 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 if (origId) {
                     const idx = StorageModule.state.employees.findIndex(x => x.id === origId);
                     if (idx >= 0) StorageModule.state.employees[idx] = payload;
-                    Utils.toast('Worker KYC updated in SQLite!');
+                    Utils.toast('Worker KYC updated!');
                 } else {
+                    if (StorageModule.state.employees.some(x => x.id === customId)) {
+                        return Utils.toast(`Employee ID ${customId} pehle se maujood hai!`, true);
+                    }
                     StorageModule.state.employees.push(payload);
-                    Utils.toast('New worker saved in SQLite!');
+                    StorageModule.state.counters.emp = (StorageModule.state.counters.emp || 0) + 1;
+                    Utils.toast(`Worker ${customId} saved permanently!`);
                 }
-                StorageModule.save(); this.closeModal(); App.refreshAll();
+                StorageModule.save(true); this.closeModal(); App.refreshAll();
             });
         },
         openModal(empId = null) {
@@ -1547,6 +1743,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 if (!emp) return;
                 document.getElementById('empModalTitle').textContent = `✎ Edit Worker KYC: ${emp.name}`;
                 document.getElementById('empEditOrigId').value = emp.id;
+                document.getElementById('empCustomIdInput').value = emp.id;
                 document.getElementById('empStatusInput').value = emp.status || 'Active';
                 document.getElementById('empNameInput').value = emp.name || '';
                 document.getElementById('empFatherInput').value = emp.fatherName || '';
@@ -1576,6 +1773,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 document.getElementById('empModalTitle').textContent = '👷 Complete Staff HR & KYC Registration Form';
                 document.getElementById('empEditOrigId').value = '';
                 document.getElementById('employeeForm').reset();
+                document.getElementById('empCustomIdInput').value = StorageModule.peekNextId('emp');
                 document.getElementById('empWageInput').value = 700;
                 document.getElementById('empJoinDateInput').value = Utils.todayISO();
                 this.tempPhoto = ''; prev.classList.add('hidden');
@@ -1584,9 +1782,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
         closeModal() { document.getElementById('employeeModal').classList.add('hidden'); },
         deleteEmp(empId) {
-            Utils.confirm('Delete Worker?', 'Remove this worker from SQLite database?', () => {
+            Utils.confirm('Delete Worker?', 'Remove this worker permanently?', () => {
                 StorageModule.state.employees = StorageModule.state.employees.filter(e => e.id !== empId);
-                StorageModule.save(); App.refreshAll(); Utils.toast('Worker removed.');
+                StorageModule.save(true); App.refreshAll(); Utils.toast('Worker removed.');
             });
         },
         render() {
@@ -1616,12 +1814,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <div>🏦 <b>Bank/UPI:</b> ${Utils.esc(emp.bankName ? `${emp.bankName} (${emp.bankAc || '-'})` : (emp.bank || '-'))} ${emp.upiId ? `• UPI: ${Utils.esc(emp.upiId)}` : ''}</div>
                         ${emp.address ? `<div class="truncate">📍 <b>Address:</b> ${Utils.esc(emp.address)}</div>` : ''}
                     </div>
-                    <div class="flex gap-1.5 pt-1">
-                        <button type="button" onclick="StaffModule.openModal('${emp.id}')" class="flex-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 font-extrabold">✎ Edit KYC</button>
-                        <button type="button" onclick="PrintModule.printEmployeeIdCard('${emp.id}')" class="flex-1 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold">🪪 ID Card</button>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button type="button" onclick="StaffModule.openModal('${emp.id}')" class="flex-1 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 font-extrabold">✎ KYC</button>
+                        <button type="button" onclick="PrintModule.printEmployeeAttendanceSlip('${emp.id}', '${Utils.currentMonthISO()}-01', '${Utils.todayISO()}')" class="flex-1 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold">🧾 Att. Slip</button>
+                        <button type="button" onclick="PrintModule.printEmployeeIdCard('${emp.id}')" class="flex-1 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold">🪪 ID</button>
                         <button type="button" onclick="StaffModule.deleteEmp('${emp.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold">🗑</button>
                     </div>
-                </div>`).join('') || `<div class="col-span-full bg-white/90 rounded-2xl p-8 text-center text-slate-400 font-bold">No staff members found.</div>`;
+                </div>`).join('') || `<div class="col-span-full bg-white/90 rounded-2xl p-8 text-center text-slate-400 font-bold">Abhi koi worker registered nahi hai. "+ Add New Worker" par click karein.</div>`;
         }
     };
 
@@ -1644,7 +1843,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     type: document.getElementById('advTypeSelect').value,
                     amount, note: document.getElementById('advNoteInput').value.trim()
                 });
-                StorageModule.save();
+                StorageModule.save(true);
                 document.getElementById('advAmountInput').value = '';
                 document.getElementById('advNoteInput').value = '';
                 this.render(); DashboardModule.render(); Utils.toast('Entry saved!');
@@ -1674,17 +1873,22 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         render() {
             const monthISO = document.getElementById('payrollMonthInput').value || Utils.currentMonthISO();
             const emps = StorageModule.state.employees;
-            document.getElementById('advEmpSelect').innerHTML = emps.map(e => `<option value="${e.id}">${Utils.esc(e.name)} (${e.id})</option>`).join('');
+            document.getElementById('advEmpSelect').innerHTML = emps.map(e => `<option value="${e.id}">${Utils.esc(e.id)} — ${Utils.esc(e.name)}</option>`).join('');
             document.getElementById('payrollTableBody').innerHTML = emps.map(emp => {
                 const c = this.calcMonthlyForEmployee(emp, monthISO);
                 return `<tr class="hover:bg-slate-50">
-                    <td class="p-3"><div class="font-black text-slate-900">${Utils.esc(emp.name)}</div><div class="text-[11px] text-slate-500">${Utils.esc(emp.role)} • ${Utils.inr(emp.wage)}/day</div></td>
+                    <td class="p-3"><div class="font-black text-slate-900">${Utils.esc(emp.name)}</div><div class="text-[11px] text-slate-500">${Utils.esc(emp.id)} • ${Utils.esc(emp.role)} • ${Utils.inr(emp.wage)}/day</div></td>
                     <td class="p-3 font-bold">${c.pDays} P / ${c.hdDays} HD</td>
                     <td class="p-3 font-mono font-bold text-indigo-700">${Utils.secondsToHMS(c.otSec)}</td>
                     <td class="p-3 text-right font-extrabold text-slate-800">${Utils.inr(c.gross)}</td>
                     <td class="p-3 text-right font-extrabold text-rose-600">-${Utils.inr(c.deductions)}</td>
                     <td class="p-3 text-right font-black text-emerald-700">${Utils.inr(c.netPayable)}</td>
-                    <td class="p-3 text-center"><button type="button" onclick="PrintModule.printSalarySlip('${emp.id}', '${monthISO}')" class="px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-extrabold text-[11px]">💳 A4 Salary Slip</button></td>
+                    <td class="p-3 text-center">
+                        <div class="inline-flex gap-1">
+                            <button type="button" onclick="PrintModule.printEmployeeAttendanceSlip('${emp.id}', '${monthISO}-01', '${monthISO}-31')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px]">📅 Att. Slip</button>
+                            <button type="button" onclick="PrintModule.printSalarySlip('${emp.id}', '${monthISO}')" class="px-2.5 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-extrabold text-[11px]">💳 Salary Slip</button>
+                        </div>
+                    </td>
                 </tr>`;
             }).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">No employees available.</td></tr>`;
         }
@@ -1699,7 +1903,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('btnGenAllEmpReport').addEventListener('click', () => PrintModule.printMonthlyPayrollReport(document.getElementById('repAllMonthInput').value || Utils.currentMonthISO()));
             document.getElementById('btnGenSingleEmpReport').addEventListener('click', () => {
                 const empId = document.getElementById('repSingleEmpSelect').value;
-                if (empId) PrintModule.printEmployeeDateRangeReport(empId, document.getElementById('repFromDate').value, document.getElementById('repToDate').value);
+                if (empId) PrintModule.printEmployeeAttendanceSlip(empId, document.getElementById('repFromDate').value, document.getElementById('repToDate').value);
             });
             document.getElementById('btnGenIdCard').addEventListener('click', () => {
                 const empId = document.getElementById('repIdCardEmpSelect').value;
@@ -1707,7 +1911,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             });
         },
         render() {
-            const opts = StorageModule.state.employees.map(e => `<option value="${e.id}">${Utils.esc(e.name)} (${e.id})</option>`).join('');
+            const opts = StorageModule.state.employees.map(e => `<option value="${e.id}">${Utils.esc(e.id)} — ${Utils.esc(e.name)}</option>`).join('');
             document.getElementById('repSingleEmpSelect').innerHTML = opts;
             document.getElementById('repIdCardEmpSelect').innerHTML = opts;
         }
@@ -1720,18 +1924,18 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('bizLogoFile').addEventListener('change', async (e) => {
                 const f = e.target.files?.[0]; if (!f) return;
                 StorageModule.state.business.logo = await Utils.readImageFile(f, 300);
-                StorageModule.save(); this.populateForm(); this.renderHeader(); Utils.toast('Logo saved!');
+                StorageModule.save(true); this.populateForm(); this.renderHeader(); Utils.toast('Logo saved!');
             });
             document.getElementById('btnRemoveBizLogo').addEventListener('click', () => {
-                StorageModule.state.business.logo = ''; StorageModule.save(); this.populateForm(); this.renderHeader();
+                StorageModule.state.business.logo = ''; StorageModule.save(true); this.populateForm(); this.renderHeader();
             });
             document.getElementById('bizSignFile').addEventListener('change', async (e) => {
                 const f = e.target.files?.[0]; if (!f) return;
                 StorageModule.state.business.signature = await Utils.readImageFile(f, 400);
-                StorageModule.save(); this.populateForm(); Utils.toast('Signature saved!');
+                StorageModule.save(true); this.populateForm(); Utils.toast('Signature saved!');
             });
             document.getElementById('btnRemoveBizSign').addEventListener('click', () => {
-                StorageModule.state.business.signature = ''; StorageModule.save(); this.populateForm();
+                StorageModule.state.business.signature = ''; StorageModule.save(true); this.populateForm();
             });
             document.getElementById('businessProfileForm').addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -1744,13 +1948,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 b.website = document.getElementById('bizWebsiteInput').value.trim();
                 b.address = document.getElementById('bizAddressInput').value.trim();
                 b.bankDetails = document.getElementById('bizBankInput').value.trim();
-                StorageModule.save(); this.renderHeader(); Utils.toast('Business profile saved in SQLite!');
+                StorageModule.save(true); this.renderHeader(); Utils.toast('Business profile saved permanently!');
             });
             document.getElementById('btnExportBackup').addEventListener('click', () => {
                 const blob = new Blob([JSON.stringify(StorageModule.state, null, 2)], { type: 'application/json' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `Hindustan_Fabrication_SQLite_Backup_${Utils.todayISO()}.json`;
+                a.download = `Hindustan_Fabrication_Backup_${Utils.todayISO()}.json`;
                 a.click();
                 Utils.toast('Backup JSON downloaded!');
             });
@@ -1762,7 +1966,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         const parsed = JSON.parse(ev.target.result);
                         if (!parsed.business || !parsed.employees) throw new Error('Invalid');
                         StorageModule.state = parsed;
-                        StorageModule.save(); App.refreshAll(); this.populateForm(); Utils.toast('Backup restored to SQLite!');
+                        StorageModule.save(true); App.refreshAll(); this.populateForm(); Utils.toast('Backup restored!');
                     } catch (err) { Utils.toast('Invalid backup file!', true); }
                 };
                 reader.readAsText(file);
@@ -1815,8 +2019,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 const items = this.collectItems();
                 if (!items.length) return Utils.toast('Add at least one work item!', true);
                 const editId = document.getElementById('quoteEditId').value;
+                const customNo = (document.getElementById('qCustomNo').value || '').trim().toUpperCase();
                 const payload = {
-                    id: editId || `QT-${new Date().getFullYear()}-${String(StorageModule.state.quotations.length + 101)}`,
+                    id: customNo || StorageModule.peekNextId('quote'),
                     date: document.getElementById('qDate').value || Utils.todayISO(),
                     clientName: document.getElementById('qClientName').value.trim(),
                     clientMobile: document.getElementById('qClientMobile').value.trim(),
@@ -1831,17 +2036,21 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 if (editId) {
                     const idx = StorageModule.state.quotations.findIndex(q => q.id === editId);
                     if (idx >= 0) StorageModule.state.quotations[idx] = payload;
-                } else StorageModule.state.quotations.unshift(payload);
-                StorageModule.save(); this.resetForm(); this.renderList(); DashboardModule.render(); Utils.toast('Quotation saved!');
+                } else {
+                    StorageModule.state.quotations.unshift(payload);
+                    StorageModule.state.counters.quote = (StorageModule.state.counters.quote || 0) + 1;
+                }
+                StorageModule.save(true); this.resetForm(); this.renderList(); DashboardModule.render(); Utils.toast('Quotation saved!');
             });
         },
         resetForm() {
             document.getElementById('quotationForm').reset();
             document.getElementById('quoteEditId').value = '';
+            document.getElementById('qCustomNo').value = StorageModule.peekNextId('quote');
             document.getElementById('qDate').value = Utils.todayISO();
             document.getElementById('quoteFormHeading').textContent = '📐 Create New Fabrication Quotation / Estimate';
             document.getElementById('quoteItemsBody').innerHTML = '';
-            this.addItemRow({ desc: 'MS Fabrication & Erection Work', spec: 'Heavy Duty', qty: 1, unit: 'Job', rate: 25000 });
+            this.addItemRow({ desc: 'MS Fabrication & Erection Work', spec: 'Heavy Duty', qty: 1, unit: 'Job', rate: 0 });
         },
         addItemRow(item = { desc: '', spec: '', qty: 1, unit: 'Sq.Ft', rate: 0 }) {
             const tr = document.createElement('tr');
@@ -1881,6 +2090,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         editQuote(id) {
             const q = StorageModule.state.quotations.find(x => x.id === id); if (!q) return;
             document.getElementById('quoteEditId').value = q.id;
+            document.getElementById('qCustomNo').value = q.id;
             document.getElementById('quoteFormHeading').textContent = `✎ Editing Quotation: ${q.id}`;
             document.getElementById('qClientName').value = q.clientName; document.getElementById('qClientMobile').value = q.clientMobile || '';
             document.getElementById('qDate').value = q.date; document.getElementById('qStatus').value = q.status;
@@ -1893,24 +2103,25 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
         changeStatus(id, newStatus) {
             const q = StorageModule.state.quotations.find(x => x.id === id); if (!q) return;
-            q.status = newStatus; StorageModule.save(); this.renderList(); DashboardModule.render();
+            q.status = newStatus; StorageModule.save(true); this.renderList(); DashboardModule.render();
         },
         convertToInvoice(id) {
             const q = StorageModule.state.quotations.find(x => x.id === id); if (!q) return;
-            const invId = `INV-${new Date().getFullYear()}-${String(StorageModule.state.invoices.length + 101)}`;
+            const invId = StorageModule.peekNextId('invoice');
             StorageModule.state.invoices.unshift({
                 id: invId, quoteRef: q.id, date: Utils.todayISO(), clientName: q.clientName,
                 clientMobile: q.clientMobile || '', clientGstin: '', clientAddress: q.clientAddress || '',
                 payStatus: 'Unpaid', paidAmount: 0, notes: `Converted from Quotation ${q.id}`,
                 discount: q.discount || 0, gstRate: q.gstRate ?? 18, items: (q.items || []).map(it => ({ ...it }))
             });
-            q.status = 'Approved'; StorageModule.save(); InvoicesModule.renderList(); DashboardModule.render();
+            StorageModule.state.counters.invoice = (StorageModule.state.counters.invoice || 0) + 1;
+            q.status = 'Approved'; StorageModule.save(true); InvoicesModule.renderList(); InvoicesModule.resetForm(); DashboardModule.render();
             Utils.toast(`Converted to Tax Invoice ${invId}!`); PrintModule.printTaxInvoice(invId);
         },
         deleteQuote(id) {
             Utils.confirm('Delete Quotation?', `Delete ${id} permanently?`, () => {
                 StorageModule.state.quotations = StorageModule.state.quotations.filter(q => q.id !== id);
-                StorageModule.save(); this.renderList(); DashboardModule.render();
+                StorageModule.save(true); this.renderList(); DashboardModule.render();
             });
         },
         renderList() {
@@ -1954,8 +2165,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 const items = this.collectItems();
                 if (!items.length) return Utils.toast('Add at least one invoice item!', true);
                 const editId = document.getElementById('invEditId').value;
+                const customNo = (document.getElementById('iCustomNo').value || '').trim().toUpperCase();
                 const payload = {
-                    id: editId || `INV-${new Date().getFullYear()}-${String(StorageModule.state.invoices.length + 101)}`,
+                    id: customNo || StorageModule.peekNextId('invoice'),
                     date: document.getElementById('iDate').value || Utils.todayISO(),
                     clientName: document.getElementById('iClientName').value.trim(),
                     clientMobile: document.getElementById('iClientMobile').value.trim(),
@@ -1971,17 +2183,21 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 if (editId) {
                     const idx = StorageModule.state.invoices.findIndex(x => x.id === editId);
                     if (idx >= 0) StorageModule.state.invoices[idx] = payload;
-                } else StorageModule.state.invoices.unshift(payload);
-                StorageModule.save(); this.resetForm(); this.renderList(); DashboardModule.render(); Utils.toast('Tax Invoice saved!');
+                } else {
+                    StorageModule.state.invoices.unshift(payload);
+                    StorageModule.state.counters.invoice = (StorageModule.state.counters.invoice || 0) + 1;
+                }
+                StorageModule.save(true); this.resetForm(); this.renderList(); DashboardModule.render(); Utils.toast('Tax Invoice saved!');
             });
         },
         resetForm() {
             document.getElementById('invoiceForm').reset();
             document.getElementById('invEditId').value = '';
+            document.getElementById('iCustomNo').value = StorageModule.peekNextId('invoice');
             document.getElementById('iDate').value = Utils.todayISO();
             document.getElementById('invFormHeading').textContent = '🧾 Create Official Tax Invoice / Bill';
             document.getElementById('invItemsBody').innerHTML = '';
-            this.addItemRow({ desc: 'MS Structural Fabrication Work', spec: '7308', qty: 1, unit: 'Job', rate: 30000 });
+            this.addItemRow({ desc: 'MS Structural Fabrication Work', spec: '7308', qty: 1, unit: 'Job', rate: 0 });
         },
         addItemRow(item = { desc: '', spec: '7308', qty: 1, unit: 'Sq.Ft', rate: 0 }) {
             const tr = document.createElement('tr');
@@ -2015,6 +2231,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         editInvoice(id) {
             const inv = StorageModule.state.invoices.find(x => x.id === id); if (!inv) return;
             document.getElementById('invEditId').value = inv.id;
+            document.getElementById('iCustomNo').value = inv.id;
             document.getElementById('invFormHeading').textContent = `✎ Editing Invoice: ${inv.id}`;
             document.getElementById('iClientName').value = inv.clientName; document.getElementById('iClientMobile').value = inv.clientMobile || '';
             document.getElementById('iClientGstin').value = inv.clientGstin || ''; document.getElementById('iDate').value = inv.date;
@@ -2028,7 +2245,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         deleteInvoice(id) {
             Utils.confirm('Delete Invoice?', `Delete Tax Invoice ${id}?`, () => {
                 StorageModule.state.invoices = StorageModule.state.invoices.filter(x => x.id !== id);
-                StorageModule.save(); this.renderList(); DashboardModule.render();
+                StorageModule.save(true); this.renderList(); DashboardModule.render();
             });
         },
         renderList() {
@@ -2067,7 +2284,8 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 e.preventDefault();
                 const editId = document.getElementById('expEditId').value;
                 const payload = {
-                    id: editId || Utils.uid('EXP'), date: document.getElementById('expDate').value || today,
+                    id: editId || `EXP-${String((StorageModule.state.counters.expense || 0) + 1).padStart(3, '0')}`,
+                    date: document.getElementById('expDate').value || today,
                     category: document.getElementById('expCategory').value, title: document.getElementById('expTitle').value.trim(),
                     vendor: document.getElementById('expVendor').value.trim(), mode: document.getElementById('expMode').value,
                     amount: Number(document.getElementById('expAmount').value) || 0
@@ -2076,8 +2294,11 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 if (editId) {
                     const idx = StorageModule.state.expenses.findIndex(x => x.id === editId);
                     if (idx >= 0) StorageModule.state.expenses[idx] = payload;
-                } else StorageModule.state.expenses.unshift(payload);
-                StorageModule.save(); document.getElementById('expenseForm').reset(); document.getElementById('expEditId').value = ''; document.getElementById('expDate').value = today;
+                } else {
+                    StorageModule.state.expenses.unshift(payload);
+                    StorageModule.state.counters.expense = (StorageModule.state.counters.expense || 0) + 1;
+                }
+                StorageModule.save(true); document.getElementById('expenseForm').reset(); document.getElementById('expEditId').value = ''; document.getElementById('expDate').value = today;
                 this.render(); DashboardModule.render(); Utils.toast('Expense saved!');
             });
         },
@@ -2091,7 +2312,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         deleteExpense(id) {
             Utils.confirm('Delete Expense?', 'Remove this expense entry?', () => {
                 StorageModule.state.expenses = StorageModule.state.expenses.filter(x => x.id !== id);
-                StorageModule.save(); this.render(); DashboardModule.render();
+                StorageModule.save(true); this.render(); DashboardModule.render();
             });
         },
         getFiltered() {
@@ -2118,7 +2339,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         }
     };
 
-    /* ==================== 11. PRINT & A4 RENDER ENGINE ==================== */
+    /* ==================== 11. PRINT & A4 RENDER ENGINE (WITH EMPLOYEE ATTENDANCE SLIPS) ==================== */
     const PrintModule = {
         getCompanyContactLines(docType) {
             const biz = StorageModule.state.business;
@@ -2155,11 +2376,12 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const align = sc.align === 'left' ? 'flex-start' : (sc.align === 'center' ? 'center' : 'flex-end');
             return `<div style="display:flex;justify-content:${align};margin-top:8px;"><div style="text-align:center;min-width:175px;">${show ? `<img src="${biz.signature}" style="height:${sc.height || 48}px;margin:0 auto 4px auto;object-fit:contain;display:block;">` : `<div style="height:36px;"></div>`}<div style="border-top:1.5px solid #334155;padding-top:4px;font-size:10px;font-weight:800;color:#1e293b;">${Utils.esc(label || 'Authorized Signatory')}</div></div></div>`;
         },
-        buildDecoratedSheet({ docType, themeKey, serialNo, verifyText, innerBodyHTML }) {
+        buildDecoratedSheet({ docType, themeKey, serialNo, customBannerTitle, verifyText, innerBodyHTML }) {
             const biz = StorageModule.state.business;
             const theme = StorageModule.state.settings.docThemes[themeKey] || StorageModule.state.settings.docThemes.letterhead;
             const { gstLine, emailLine } = this.getCompanyContactLines(docType);
             const qrId = `qr-${serialNo.replace(/[^a-zA-Z0-9]/g, '')}`;
+            const bannerText = customBannerTitle || theme.bannerTitle;
             let decorSVG = '';
             if (theme.shape === 'architectural') {
                 decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><polygon points="0,0 794,0 794,95 0,48" fill="${theme.primary}"/><polygon points="0,48 794,95 794,112 0,60" fill="${theme.accent}"/><rect x="18" y="18" width="758" height="1087" rx="14" fill="none" stroke="${theme.primary}" stroke-width="2" opacity="0.35"/><polygon points="0,1075 794,1035 794,1123 0,1123" fill="${theme.primary}"/><polygon points="0,1065 794,1025 794,1035 0,1075" fill="${theme.accent}"/></svg>`;
@@ -2183,13 +2405,13 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <div style="font-size:10.5px;font-weight:900;font-family:monospace;color:${theme.primary};">${Utils.esc(serialNo)}</div>
                     </div>
                 </div>
-                <div style="margin:16px 0 12px 0;padding:7px 14px;border-radius:10px;background:${theme.primary};color:#fff;display:flex;justify-content:space-between;align-items:center;border-left:6px solid ${theme.accent};">
-                    <span style="font-size:13px;font-weight:900;letter-spacing:1px;">${Utils.esc(theme.bannerTitle)}</span>
+                <div style="margin:14px 0 12px 0;padding:7px 14px;border-radius:10px;background:${theme.primary};color:#fff;display:flex;justify-content:space-between;align-items:center;border-left:6px solid ${theme.accent};">
+                    <span style="font-size:12.5px;font-weight:900;letter-spacing:0.8px;">${Utils.esc(bannerText)}</span>
                     <span style="font-size:10px;font-weight:700;color:#fef3c7;">Printed: ${Utils.formatDateIN(Utils.todayISO())}</span>
                 </div>
                 <div style="font-size:11px;line-height:1.45;">${innerBodyHTML}</div>
             </div>
-            <div style="margin-top:16px;padding-top:10px;padding-bottom:${theme.shape === 'curved-wave' ? '14px' : '2px'};border-top:1.5px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
+            <div style="margin-top:14px;padding-top:10px;padding-bottom:${theme.shape === 'curved-wave' ? '14px' : '2px'};border-top:1.5px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;">
                 <div style="display:flex;align-items:center;gap:10px;">
                     <div class="qr-mount-box" data-qr-text="${Utils.esc(verifyText)}" style="width:58px;height:58px;padding:3px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;"></div>
                     <div style="font-size:9.5px;color:#475569;"><div style="font-weight:900;color:#0f172a;">DIGITALLY VERIFIED DOCUMENT</div><div>Serial ID: <b>${Utils.esc(serialNo)}</b></div><div>${Utils.esc(biz.website || biz.mobile)}</div></div>
@@ -2224,6 +2446,157 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 w.document.close();
             };
         },
+
+        /* EMPLOYEE ATTENDANCE PRINT SLIP (SINGLE EMPLOYEE) */
+        async buildEmployeeAttendanceSlipPage(emp, fromDate, toDate) {
+            const serial = await StorageModule.nextUniqueSerial('HF-ATTSLIP');
+            const sum = AttendanceModule.getEmployeeAttendanceSummary(emp, fromDate, toDate);
+            const rows = sum.records.map((r, i) => `
+                <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:5px;font-weight:700;">${i + 1}</td>
+                    <td style="padding:5px;font-weight:800;">${Utils.formatDateIN(r.date)}</td>
+                    <td style="padding:5px;text-align:center;font-weight:900;color:${r.status === 'P' ? '#15803d' : (r.status === 'HD' ? '#b45309' : '#be123c')};">${r.status === 'P' ? 'Present (P)' : (r.status === 'HD' ? 'Half Day (HD)' : 'Absent (A)')}</td>
+                    <td style="padding:5px;text-align:center;">${r.inTime}</td>
+                    <td style="padding:5px;text-align:center;">${r.outTime}</td>
+                    <td style="padding:5px;text-align:center;font-family:monospace;">${Utils.secondsToHMS(r.otSeconds)}</td>
+                    <td style="padding:5px;text-align:right;font-weight:800;">${Utils.inr(r.dayTotal)}</td>
+                </tr>
+            `).join('');
+
+            const inner = `
+                <div style="display:flex;justify-content:space-between;gap:12px;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:9px;font-weight:900;color:#0369a1;">EMPLOYEE ATTENDANCE SLIP</div>
+                        <div style="font-size:15px;font-weight:900;color:#0f172a;">${Utils.esc(emp.name)} <span style="font-size:11px;font-family:monospace;color:#0369a1;">(${Utils.esc(emp.id)})</span></div>
+                        <div>Trade / Role: <b>${Utils.esc(emp.role)}</b> | Mobile: <b>${Utils.esc(emp.mobile || '-')}</b></div>
+                        <div>Daily Rate: <b>${Utils.inr(emp.wage)} / Day</b> (OT: ${emp.otMult || 1}x)</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div>Period From: <b>${Utils.formatDateIN(fromDate)}</b></div>
+                        <div>Period To: <b>${Utils.formatDateIN(toDate)}</b></div>
+                        <div style="margin-top:4px;font-size:12px;font-weight:900;color:#15803d;">Paid Days: ${sum.paidDays} Days</div>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px;text-align:center;">
+                    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px;"><div style="font-size:9px;color:#065f46;font-weight:800;">PRESENT</div><div style="font-size:13px;font-weight:900;color:#065f46;">${sum.pDays}</div></div>
+                    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px;"><div style="font-size:9px;color:#92400e;font-weight:800;">HALF DAY</div><div style="font-size:13px;font-weight:900;color:#92400e;">${sum.hdDays}</div></div>
+                    <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;padding:6px;"><div style="font-size:9px;color:#9f1239;font-weight:800;">ABSENT</div><div style="font-size:13px;font-weight:900;color:#9f1239;">${sum.aDays}</div></div>
+                    <div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:6px;"><div style="font-size:9px;color:#3730a3;font-weight:800;">TOTAL OT</div><div style="font-size:12px;font-weight:900;font-family:monospace;color:#3730a3;">${Utils.secondsToHMS(sum.otSec)}</div></div>
+                    <div style="background:#0f172a;border-radius:8px;padding:6px;"><div style="font-size:9px;color:#bae6fd;font-weight:800;">EARNED</div><div style="font-size:12px;font-weight:900;color:#fbbf24;">${Utils.inr(sum.totalEarn)}</div></div>
+                </div>
+
+                <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+                    <thead>
+                        <tr style="background:#0f172a;color:#fff;font-size:9.5px;">
+                            <th style="padding:6px;text-align:left;">#</th>
+                            <th style="padding:6px;text-align:left;">Date</th>
+                            <th style="padding:6px;text-align:center;">Attendance Status</th>
+                            <th style="padding:6px;text-align:center;">In Time</th>
+                            <th style="padding:6px;text-align:center;">Out Time</th>
+                            <th style="padding:6px;text-align:center;">OT (H:M:S)</th>
+                            <th style="padding:6px;text-align:right;">Day Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows || '<tr><td colspan="7" style="padding:12px;text-align:center;">No attendance entries recorded in this period.</td></tr>'}</tbody>
+                </table>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;font-size:10px;color:#334155;">
+                    <div>Employee Signature: ______________________</div>
+                    <div>Verified Attendance Slip (${Utils.esc(emp.id)})</div>
+                </div>
+            `;
+
+            return this.buildDecoratedSheet({
+                docType: 'report',
+                themeKey: 'letterhead',
+                serialNo: serial,
+                customBannerTitle: 'OFFICIAL EMPLOYEE ATTENDANCE SLIP',
+                verifyText: `${serial}|ATT-SLIP|${emp.id}|${fromDate}_${toDate}|P:${sum.pDays}`,
+                innerBodyHTML: inner
+            });
+        },
+
+        async printEmployeeAttendanceSlip(empId, fromDate, toDate) {
+            const emp = StorageModule.state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            const pageHtml = await this.buildEmployeeAttendanceSlipPage(emp, fromDate, toDate);
+            this.openPreview(`Employee Attendance Slip - ${emp.name} (${emp.id})`, pageHtml);
+        },
+
+        async printAllEmployeesAttendanceSlips(fromDate, toDate) {
+            const pages = [];
+            for (const emp of StorageModule.state.employees) {
+                pages.push(await this.buildEmployeeAttendanceSlipPage(emp, fromDate, toDate));
+            }
+            this.openPreview(`All Employees Attendance Slips (${pages.length} Pages)`, pages.join('\n'));
+        },
+
+        async printTotalAttendanceRegister(monthISO) {
+            const serial = await StorageModule.nextUniqueSerial('HF-ATTREG');
+            const from = `${monthISO}-01`, to = `${monthISO}-31`;
+            let totP = 0, totHD = 0, totA = 0, totPaid = 0, totEarn = 0;
+            const rows = StorageModule.state.employees.map((emp, idx) => {
+                const sum = AttendanceModule.getEmployeeAttendanceSummary(emp, from, to);
+                totP += sum.pDays; totHD += sum.hdDays; totA += sum.aDays; totPaid += sum.paidDays; totEarn += sum.totalEarn;
+                return `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:6px;">${idx + 1}</td>
+                        <td style="padding:6px;font-weight:800;">${Utils.esc(emp.name)} <span style="font-family:monospace;color:#64748b;">(${Utils.esc(emp.id)})</span></td>
+                        <td style="padding:6px;">${Utils.esc(emp.role)}</td>
+                        <td style="padding:6px;text-align:center;font-weight:800;color:#15803d;">${sum.pDays}</td>
+                        <td style="padding:6px;text-align:center;font-weight:800;color:#b45309;">${sum.hdDays}</td>
+                        <td style="padding:6px;text-align:center;font-weight:800;color:#be123c;">${sum.aDays}</td>
+                        <td style="padding:6px;text-align:center;font-weight:900;">${sum.paidDays}</td>
+                        <td style="padding:6px;text-align:center;font-family:monospace;">${Utils.secondsToHMS(sum.otSec)}</td>
+                        <td style="padding:6px;text-align:right;font-weight:900;">${Utils.inr(sum.totalEarn)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const inner = `
+                <div style="display:flex;justify-content:space-between;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:10px;padding:10px;margin-bottom:12px;">
+                    <div><b>Master Attendance Register Month:</b> ${Utils.esc(monthISO)}</div>
+                    <div><b>Total Staff:</b> ${StorageModule.state.employees.length} | <b>Total Earned:</b> ${Utils.inr(totEarn)}</div>
+                </div>
+                <table style="width:100%;border-collapse:collapse;">
+                    <thead>
+                        <tr style="background:#0f172a;color:#fff;font-size:9.5px;">
+                            <th style="padding:6px;text-align:left;">#</th>
+                            <th style="padding:6px;text-align:left;">Employee Name & ID</th>
+                            <th style="padding:6px;text-align:left;">Trade</th>
+                            <th style="padding:6px;text-align:center;">P</th>
+                            <th style="padding:6px;text-align:center;">HD</th>
+                            <th style="padding:6px;text-align:center;">A</th>
+                            <th style="padding:6px;text-align:center;">Paid Days</th>
+                            <th style="padding:6px;text-align:center;">Total OT</th>
+                            <th style="padding:6px;text-align:right;">Total Earned</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                        <tr style="background:#f1f5f9;font-weight:900;">
+                            <td colspan="3" style="padding:7px;">GRAND TOTAL</td>
+                            <td style="padding:7px;text-align:center;color:#15803d;">${totP}</td>
+                            <td style="padding:7px;text-align:center;color:#b45309;">${totHD}</td>
+                            <td style="padding:7px;text-align:center;color:#be123c;">${totA}</td>
+                            <td style="padding:7px;text-align:center;">${totPaid}</td>
+                            <td style="padding:7px;text-align:center;">-</td>
+                            <td style="padding:7px;text-align:right;color:#0369a1;">${Utils.inr(totEarn)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+            this.openPreview(`Total Employee Attendance Register (${monthISO})`, this.buildDecoratedSheet({
+                docType: 'report',
+                themeKey: 'letterhead',
+                serialNo: serial,
+                customBannerTitle: 'MASTER ALL-EMPLOYEE ATTENDANCE REGISTER',
+                verifyText: `${serial}|ATT-REG|${monthISO}|${totEarn.toFixed(2)}`,
+                innerBodyHTML: inner
+            }));
+        },
+
         async printQuotation(quoteId) {
             const q = StorageModule.state.quotations.find(x => x.id === quoteId); if (!q) return;
             const serial = await StorageModule.nextUniqueSerial('HF-QT');
@@ -2259,7 +2632,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             let grandNet = 0;
             const rows = StorageModule.state.employees.map((emp, idx) => {
                 const c = PayrollModule.calcMonthlyForEmployee(emp, monthISO); grandNet += c.netPayable;
-                return `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${idx+1}</td><td style="padding:6px;font-weight:800;">${Utils.esc(emp.name)}</td><td style="padding:6px;text-align:right;">${Utils.inr(emp.wage)}</td><td style="padding:6px;text-align:center;">${c.pDays}P/${c.hdDays}HD</td><td style="padding:6px;text-align:center;font-family:monospace;">${Utils.secondsToHMS(c.otSec)}</td><td style="padding:6px;text-align:right;">${Utils.inr(c.gross)}</td><td style="padding:6px;text-align:right;color:#be123c;">-${Utils.inr(c.deductions)}</td><td style="padding:6px;text-align:right;font-weight:900;color:#15803d;">${Utils.inr(c.netPayable)}</td></tr>`;
+                return `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${idx+1}</td><td style="padding:6px;font-weight:800;">${Utils.esc(emp.name)} (${Utils.esc(emp.id)})</td><td style="padding:6px;text-align:right;">${Utils.inr(emp.wage)}</td><td style="padding:6px;text-align:center;">${c.pDays}P/${c.hdDays}HD</td><td style="padding:6px;text-align:center;font-family:monospace;">${Utils.secondsToHMS(c.otSec)}</td><td style="padding:6px;text-align:right;">${Utils.inr(c.gross)}</td><td style="padding:6px;text-align:right;color:#be123c;">-${Utils.inr(c.deductions)}</td><td style="padding:6px;text-align:right;font-weight:900;color:#15803d;">${Utils.inr(c.netPayable)}</td></tr>`;
             }).join('');
             const inner = `<div style="display:flex;justify-content:space-between;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:10px;padding:10px;margin-bottom:12px;"><div><b>Month:</b> ${Utils.esc(monthISO)}</div><div><b>Total Net Payable:</b> <span style="font-size:13px;font-weight:900;color:#0369a1;">${Utils.inr(grandNet)}</span></div></div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#0f172a;color:#fff;font-size:10px;"><th style="padding:6px;text-align:left;">#</th><th style="padding:6px;text-align:left;">Employee</th><th style="padding:6px;text-align:right;">Rate</th><th style="padding:6px;text-align:center;">Days</th><th style="padding:6px;text-align:center;">OT</th><th style="padding:6px;text-align:right;">Gross</th><th style="padding:6px;text-align:right;">Adv/Paid</th><th style="padding:6px;text-align:right;">Net</th></tr></thead><tbody>${rows}</tbody></table>`;
             this.openPreview(`Monthly Payroll (${monthISO})`, this.buildDecoratedSheet({ docType: 'report', themeKey: 'letterhead', serialNo: serial, verifyText: `${serial}|PAYROLL|${monthISO}`, innerBodyHTML: inner }));
@@ -2269,32 +2642,17 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const dayLog = StorageModule.state.attendance[dateStr] || {};
             const rows = StorageModule.state.employees.map((emp, idx) => {
                 const r = dayLog[emp.id] || { status: 'A', inTime: '-', outTime: '-', otSeconds: 0 };
-                return `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${idx+1}</td><td style="padding:6px;font-weight:800;">${Utils.esc(emp.name)}</td><td style="padding:6px;">${Utils.esc(emp.role)}</td><td style="padding:6px;text-align:center;font-weight:900;">${r.status}</td><td style="padding:6px;text-align:center;">${r.inTime||'-'} - ${r.outTime||'-'}</td><td style="padding:6px;text-align:right;font-family:monospace;">${Utils.secondsToHMS(r.otSeconds)}</td></tr>`;
+                return `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${idx+1}</td><td style="padding:6px;font-weight:800;">${Utils.esc(emp.name)} (${Utils.esc(emp.id)})</td><td style="padding:6px;">${Utils.esc(emp.role)}</td><td style="padding:6px;text-align:center;font-weight:900;">${r.status}</td><td style="padding:6px;text-align:center;">${r.inTime||'-'} - ${r.outTime||'-'}</td><td style="padding:6px;text-align:right;font-family:monospace;">${Utils.secondsToHMS(r.otSeconds)}</td></tr>`;
             }).join('');
-            const inner = `<div style="background:#f8fafc;border:1.5px solid #0284c7;border-radius:10px;padding:10px;margin-bottom:12px;"><b>Attendance Date:</b> ${Utils.formatDateIN(dateStr)}</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#0f172a;color:#fff;font-size:10px;"><th style="padding:6px;text-align:left;">#</th><th style="padding:6px;text-align:left;">Worker</th><th style="padding:6px;text-align:left;">Trade</th><th style="padding:6px;text-align:center;">Status</th><th style="padding:6px;text-align:center;">Timing</th><th style="padding:6px;text-align:right;">OT</th></tr></thead><tbody>${rows}</tbody></table>`;
-            this.openPreview(`Daily Attendance (${dateStr})`, this.buildDecoratedSheet({ docType: 'report', themeKey: 'letterhead', serialNo: serial, verifyText: `${serial}|ATT|${dateStr}`, innerBodyHTML: inner }));
+            const inner = `<div style="background:#f8fafc;border:1.5px solid #0284c7;border-radius:10px;padding:10px;margin-bottom:12px;"><b>Daily Attendance Date:</b> ${Utils.formatDateIN(dateStr)}</div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#0f172a;color:#fff;font-size:10px;"><th style="padding:6px;text-align:left;">#</th><th style="padding:6px;text-align:left;">Worker</th><th style="padding:6px;text-align:left;">Trade</th><th style="padding:6px;text-align:center;">Status</th><th style="padding:6px;text-align:center;">Timing</th><th style="padding:6px;text-align:right;">OT</th></tr></thead><tbody>${rows}</tbody></table>`;
+            this.openPreview(`Daily Attendance (${dateStr})`, this.buildDecoratedSheet({ docType: 'report', themeKey: 'letterhead', serialNo: serial, customBannerTitle: 'DAILY WORKSHOP ATTENDANCE SHEET', verifyText: `${serial}|ATT|${dateStr}`, innerBodyHTML: inner }));
         },
         async printSalarySlip(empId, monthISO) {
             const emp = StorageModule.state.employees.find(e => e.id === empId); if (!emp) return;
             const c = PayrollModule.calcMonthlyForEmployee(emp, monthISO);
             const serial = await StorageModule.nextUniqueSerial('HF-SLP');
             const inner = `<div style="background:#f8fafc;border:1.5px solid #0284c7;border-radius:12px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between;"><div><div style="font-size:14px;font-weight:900;">${Utils.esc(emp.name)}</div><div>ID: <b>${Utils.esc(emp.id)}</b> | Role: <b>${Utils.esc(emp.role)}</b></div></div><div style="text-align:right;"><div>Month: <b>${Utils.esc(monthISO)}</b></div><div>Rate: <b>${Utils.inr(emp.wage)}/day</b></div></div></div><table style="width:100%;border-collapse:collapse;"><tbody><tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px;">Shift Wages (${c.pDays} P + ${c.hdDays} HD)</td><td style="padding:8px;text-align:right;font-weight:800;">${Utils.inr(c.baseWage)}</td></tr><tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:8px;">Overtime (${Utils.secondsToHMS(c.otSec)})</td><td style="padding:8px;text-align:right;font-weight:800;">${Utils.inr(c.otWage)}</td></tr><tr style="border-bottom:1px solid #e2e8f0;color:#be123c;"><td style="padding:8px;">Less: Advance / Paid</td><td style="padding:8px;text-align:right;font-weight:800;">-${Utils.inr(c.deductions)}</td></tr><tr style="background:#ecfdf5;font-size:14px;font-weight:900;color:#065f46;"><td style="padding:10px;">NET SALARY PAYABLE</td><td style="padding:10px;text-align:right;">${Utils.inr(c.netPayable)}</td></tr></tbody></table>`;
-            this.openPreview(`Salary Slip - ${emp.name}`, this.buildDecoratedSheet({ docType: 'slip', themeKey: 'letterhead', serialNo: serial, verifyText: `${serial}|SLIP|${emp.id}`, innerBodyHTML: inner }));
-        },
-        async printEmployeeDateRangeReport(empId, fromDate, toDate) {
-            const emp = StorageModule.state.employees.find(e => e.id === empId); if (!emp) return;
-            const serial = await StorageModule.nextUniqueSerial('HF-LED');
-            const dates = Object.keys(StorageModule.state.attendance).filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate)).sort();
-            let totalEarn = 0;
-            const rows = dates.map(d => {
-                const r = StorageModule.state.attendance[d]?.[emp.id]; if (!r) return '';
-                const base = r.status === 'P' ? emp.wage : (r.status === 'HD' ? emp.wage * 0.5 : 0);
-                const ot = ((r.otSeconds || 0) / 3600) * (emp.wage / 8) * (emp.otMult || 1);
-                totalEarn += (base + ot);
-                return `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:5px;">${Utils.formatDateIN(d)}</td><td style="padding:5px;font-weight:800;">${r.status}</td><td style="padding:5px;">${r.inTime||'-'} to ${r.outTime||'-'}</td><td style="padding:5px;font-family:monospace;">${Utils.secondsToHMS(r.otSeconds)}</td><td style="padding:5px;text-align:right;font-weight:800;">${Utils.inr(base+ot)}</td></tr>`;
-            }).join('');
-            const inner = `<div style="background:#f8fafc;border:1.5px solid #0284c7;border-radius:10px;padding:10px;margin-bottom:12px;display:flex;justify-content:space-between;"><div><b>Worker:</b> ${Utils.esc(emp.name)}</div><div><b>Earned:</b> ${Utils.inr(totalEarn)}</div></div><table style="width:100%;border-collapse:collapse;"><thead><tr style="background:#0f172a;color:#fff;font-size:10px;"><th style="padding:6px;text-align:left;">Date</th><th style="padding:6px;text-align:left;">Status</th><th style="padding:6px;text-align:left;">Timing</th><th style="padding:6px;text-align:left;">OT</th><th style="padding:6px;text-align:right;">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
-            this.openPreview(`Ledger - ${emp.name}`, this.buildDecoratedSheet({ docType: 'report', themeKey: 'letterhead', serialNo: serial, verifyText: `${serial}|LEDGER|${emp.id}`, innerBodyHTML: inner }));
+            this.openPreview(`Salary Slip - ${emp.name}`, this.buildDecoratedSheet({ docType: 'slip', themeKey: 'letterhead', serialNo: serial, customBannerTitle: 'MONTHLY EMPLOYEE SALARY SLIP', verifyText: `${serial}|SLIP|${emp.id}`, innerBodyHTML: inner }));
         },
         async printEmployeeIdCard(empId) {
             const emp = StorageModule.state.employees.find(e => e.id === empId); if (!emp) return;
@@ -2334,7 +2692,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     t.clientLabel = document.getElementById(`dt-client-${key}`).value.trim();
                     t.signLabel = document.getElementById(`dt-sign-${key}`).value.trim();
                 });
-                StorageModule.save(); Utils.toast('Paper themes saved!');
+                StorageModule.save(true); Utils.toast('Paper themes saved!');
             });
             document.getElementById('btnSaveSignSettings').addEventListener('click', () => {
                 const sc = StorageModule.state.settings.signatureConfig;
@@ -2342,47 +2700,48 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 sc.showExpense = document.getElementById('signShowExpense').checked; sc.showReport = document.getElementById('signShowReport').checked;
                 sc.showSlip = document.getElementById('signShowSlip').checked; sc.height = Number(document.getElementById('signHeightInput').value) || 48;
                 sc.align = document.getElementById('signAlignSelect').value;
-                StorageModule.save(); Utils.toast('Signature placement saved!');
+                StorageModule.save(true); Utils.toast('Signature placement saved!');
             });
             document.getElementById('btnAddTextWatermark').addEventListener('click', () => {
                 StorageModule.state.settings.watermarks.push({ id: Utils.uid('WM'), enabled: true, type: 'text', text: StorageModule.state.business.name || 'HINDUSTAN FABRICATION', image: '', size: 44, rotate: -30, color: '#0284c7', opacity: 0.08, position: 'center', showQuote: true, showInvoice: true, showExpense: true, showReport: true, showSlip: true });
-                StorageModule.save(); this.renderSignatureAndWatermarkForm(); Utils.toast('Text watermark layer added!');
+                StorageModule.save(true); this.renderSignatureAndWatermarkForm(); Utils.toast('Text watermark layer added!');
             });
             document.getElementById('addImgWatermarkFile').addEventListener('change', async (e) => {
                 const file = e.target.files?.[0]; if (!file) return;
                 const imgData = await Utils.readImageFile(file, 500);
                 StorageModule.state.settings.watermarks.push({ id: Utils.uid('WM'), enabled: true, type: 'image', text: file.name, image: imgData, size: 65, rotate: 0, color: '#0f172a', opacity: 0.12, position: 'center', showQuote: true, showInvoice: true, showExpense: true, showReport: true, showSlip: true });
-                StorageModule.save(); this.renderSignatureAndWatermarkForm(); e.target.value = ''; Utils.toast('Image watermark added!');
+                StorageModule.save(true); this.renderSignatureAndWatermarkForm(); e.target.value = ''; Utils.toast('Image watermark added!');
             });
-            document.getElementById('btnSaveWatermark').addEventListener('click', () => { StorageModule.save(); Utils.toast('Watermarks saved!'); });
+            document.getElementById('btnSaveWatermark').addEventListener('click', () => { StorageModule.save(true); Utils.toast('Watermarks saved!'); });
             document.getElementById('btnSaveModuleStudio').addEventListener('click', () => {
                 const ml = StorageModule.state.settings.moduleLayout;
                 ml.shape = document.getElementById('modTabShapeSelect').value; ml.align = document.getElementById('modNavAlignSelect').value; ml.lineStyle = document.getElementById('modLineStyleSelect').value;
                 ml.order.forEach(k => { const inp = document.getElementById(`mod-label-${k}`); if (inp && inp.value.trim()) ml.labels[k] = inp.value.trim(); });
-                StorageModule.save(); App.renderNav(); DashboardModule.render(); Utils.toast('Module layout applied!');
+                StorageModule.save(true); App.renderNav(); DashboardModule.render(); Utils.toast('Module layout applied!');
             });
             document.getElementById('btnSavePermissions').addEventListener('click', () => {
                 const perms = StorageModule.state.settings.permissions;
                 Object.keys(perms).forEach(k => { const cb = document.getElementById(`perm-cb-${k}`); if (cb) perms[k] = k === 'settings' ? true : cb.checked; });
-                StorageModule.save(); App.renderNav(); DashboardModule.render(); Utils.toast('Permissions saved!');
+                StorageModule.save(true); App.renderNav(); DashboardModule.render(); Utils.toast('Permissions saved!');
             });
             document.getElementById('btnSaveMaint').addEventListener('click', () => {
                 const m = StorageModule.state.settings.maintenance;
                 m.enabled = document.getElementById('maintEnabledCheck').checked; m.message = document.getElementById('maintMsgInput').value.trim();
-                StorageModule.save(); this.applyPermissionsAndMaintenance(); Utils.toast('Maintenance updated!');
+                StorageModule.save(true); this.applyPermissionsAndMaintenance(); Utils.toast('Maintenance updated!');
             });
             document.getElementById('btnRecalcAllOt').addEventListener('click', () => {
                 Object.values(StorageModule.state.attendance).forEach(dm => Object.values(dm).forEach(r => { if (r.inTime && r.outTime) r.otSeconds = Utils.calcOtSeconds(r.inTime, r.outTime); }));
-                StorageModule.save(); App.refreshAll(); Utils.toast('All OT recalculated!');
+                StorageModule.save(true); App.refreshAll(); Utils.toast('All OT recalculated!');
             });
             document.getElementById('btnFactoryReset').addEventListener('click', () => {
-                Utils.confirm('Reset SQLite Database?', 'Restore all SQLite tables to default demo data?', async () => {
+                Utils.confirm('Clear All Data?', 'Kya aap sabhi records clear karke bilkul fresh shuruat karna chahte hain?', async () => {
+                    localStorage.removeItem(StorageModule.LOCAL_MIRROR_KEY);
                     const res = await fetch('/api/reset', { method: 'POST', headers: StorageModule.authHeaders() });
                     if (res.ok) {
                         const data = await res.json();
                         StorageModule.state = data.state;
-                        App.refreshAll(); BusinessModule.populateForm(); this.renderDocThemesForm(); this.renderSignatureAndWatermarkForm(); this.renderModuleStudioForm(); this.renderWallpaperGallery(); this.renderGstEmailForm();
-                        Utils.toast('SQLite DB Reset Complete!');
+                        App.refreshAll(); BusinessModule.populateForm();
+                        Utils.toast('Fresh Clean Database Ready!');
                     }
                 });
             });
@@ -2397,11 +2756,11 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 const file = e.target.files?.[0]; if (!file) return;
                 StorageModule.state.settings.wallpaper.customImage = await Utils.readImageFile(file, 1400);
                 StorageModule.state.settings.wallpaper.selectedId = 'custom';
-                StorageModule.save(); this.applyWallpaper(); this.renderWallpaperGallery(); Utils.toast('Custom wallpaper applied!');
+                StorageModule.save(true); this.applyWallpaper(); this.renderWallpaperGallery(); Utils.toast('Custom wallpaper applied!');
             });
             document.getElementById('btnResetWallpaper').addEventListener('click', () => {
                 StorageModule.state.settings.wallpaper = { selectedId: 'wp-26', customImage: '' };
-                StorageModule.save(); this.applyWallpaper(); this.renderWallpaperGallery();
+                StorageModule.save(true); this.applyWallpaper(); this.renderWallpaperGallery();
             });
             document.getElementById('btnSaveGstEmailConfig').addEventListener('click', () => {
                 const g = StorageModule.state.settings.gstEmailConfig;
@@ -2411,7 +2770,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 g.emailHeader = document.getElementById('emailShowHeader').checked; g.emailInvoice = document.getElementById('emailShowInvoice').checked;
                 g.emailQuote = document.getElementById('emailShowQuote').checked; g.emailReport = document.getElementById('emailShowReport').checked;
                 g.emailSlip = document.getElementById('emailShowSlip').checked; g.emailExpense = document.getElementById('emailShowExpense').checked;
-                StorageModule.save(); BusinessModule.renderHeader(); Utils.toast('GST & Email display settings saved!');
+                StorageModule.save(true); BusinessModule.renderHeader(); Utils.toast('GST & Email display settings saved!');
             });
         },
         renderDocThemesForm() {
@@ -2419,7 +2778,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 { key: 'quotation', title: '📐 Quotation Paper', shapes: [['architectural', 'Angular Architectural'], ['curved-wave', 'Curved Wave'], ['royal-corner', 'Royal Corner Frame'], ['ledger-diagonal', 'Diagonal Ledger']] },
                 { key: 'invoice', title: '🧾 Tax Invoice Paper', shapes: [['royal-corner', 'Royal Gold Corner'], ['architectural', 'Angular Architectural'], ['curved-wave', 'Curved Wave'], ['ledger-diagonal', 'Diagonal Ledger']] },
                 { key: 'expense', title: '💸 Expense Sheet Paper', shapes: [['ledger-diagonal', 'Diagonal Ledger'], ['curved-wave', 'Curved Wave'], ['architectural', 'Angular Architectural'], ['royal-corner', 'Royal Corner Frame']] },
-                { key: 'letterhead', title: '📊 Reports & Salary Slip', shapes: [['curved-wave', 'Curved Wave Rainbow'], ['architectural', 'Angular Architectural'], ['royal-corner', 'Royal Corner Frame'], ['ledger-diagonal', 'Diagonal Ledger']] }
+                { key: 'letterhead', title: '📊 Attendance Slips & Reports', shapes: [['curved-wave', 'Curved Wave Rainbow'], ['architectural', 'Angular Architectural'], ['royal-corner', 'Royal Corner Frame'], ['ledger-diagonal', 'Diagonal Ledger']] }
             ];
             document.getElementById('docThemesCustomizerGrid').innerHTML = meta.map(m => {
                 const t = StorageModule.state.settings.docThemes[m.key];
@@ -2452,7 +2811,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <label class="flex items-center gap-1"><input type="checkbox" ${w.showQuote !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showQuote', this.checked)"> 📐 Quotation</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${w.showInvoice !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showInvoice', this.checked)"> 🧾 Tax Invoice</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${w.showExpense !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showExpense', this.checked)"> 💸 Expense</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${w.showReport !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showReport', this.checked)"> 📊 Reports</label>
+                        <label class="flex items-center gap-1"><input type="checkbox" ${w.showReport !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showReport', this.checked)"> 📊 Att. Slips & Reports</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${w.showSlip !== false ? 'checked' : ''} onchange="SettingsModule.updateWatermarkField(${idx}, 'showSlip', this.checked)"> 💳 Salary Slip</label>
                     </div>
                 </div>`).join('') || `<div class="p-4 text-center text-slate-400 font-bold">No watermarks added.</div>`;
@@ -2527,6 +2886,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
     /* ==================== 13. DASHBOARD MODULE ==================== */
     const DashboardModule = {
         init() {
+            document.getElementById('dashPrintAttMasterBtn').addEventListener('click', () => PrintModule.printTotalAttendanceRegister(Utils.currentMonthISO()));
             document.getElementById('dashPrintPayrollBtn').addEventListener('click', () => PrintModule.printMonthlyPayrollReport(Utils.currentMonthISO()));
             document.getElementById('dashPrintExpenseBtn').addEventListener('click', () => PrintModule.printExpenseStatement(`${Utils.currentMonthISO()}-01`, Utils.todayISO()));
         },
@@ -2568,12 +2928,12 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
             const netCashflow = invReceived - monthExpenses - monthAdv;
             document.getElementById('dashReportsSummaryGrid').innerHTML = `
-                <div class="bg-gradient-to-b from-sky-50/90 to-white rounded-2xl border border-sky-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-sky-950 text-sm">📅 Today's Attendance Summary</div><div class="flex justify-between"><span>Registered Workers:</span><b>${emps.length}</b></div><div class="flex justify-between text-emerald-700"><span>Present Today:</span><b>${todayPresent}</b></div><div class="flex justify-between text-rose-700"><span>Absent / Half-Day:</span><b>${emps.length - todayPresent}</b></div><button type="button" onclick="App.switchTab('attendance')" class="w-full mt-2 py-2 rounded-xl bg-sky-700 text-white font-extrabold">Mark Today Attendance →</button></div>
+                <div class="bg-gradient-to-b from-sky-50/90 to-white rounded-2xl border border-sky-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-sky-950 text-sm">📅 Today's Attendance Summary</div><div class="flex justify-between"><span>Registered Workers:</span><b>${emps.length}</b></div><div class="flex justify-between text-emerald-700"><span>Present Today:</span><b>${todayPresent}</b></div><div class="flex justify-between text-rose-700"><span>Absent / Half-Day:</span><b>${emps.length - todayPresent}</b></div><button type="button" onclick="App.switchTab('attendance'); AttendanceModule.switchSubView('empSlip');" class="w-full mt-2 py-2 rounded-xl bg-sky-700 text-white font-extrabold">🧾 Print Employee Attendance Slips →</button></div>
                 <div class="bg-gradient-to-b from-indigo-50/90 to-white rounded-2xl border border-indigo-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-indigo-950 text-sm">💰 This Month Payroll (${monthISO})</div><div class="flex justify-between"><span>Gross Wages + OT:</span><b>${Utils.inr(monthGrossPayroll)}</b></div><div class="flex justify-between text-rose-700"><span>Advance / Paid:</span><b>-${Utils.inr(monthAdv)}</b></div><div class="flex justify-between text-blue-900 font-black border-t pt-1"><span>Net Payable:</span><span>${Utils.inr(monthNetPayroll)}</span></div><button type="button" onclick="PrintModule.printMonthlyPayrollReport('${monthISO}')" class="w-full mt-2 py-2 rounded-xl bg-indigo-800 text-white font-extrabold">🖨️ Print Payroll A4</button></div>
                 <div class="bg-gradient-to-b from-amber-50/90 to-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-amber-950 text-sm">📈 Billing & Net Cashflow</div><div class="flex justify-between text-emerald-700"><span>Received:</span><b>${Utils.inr(invReceived)}</b></div><div class="flex justify-between text-rose-700"><span>Expenses + Adv:</span><b>-${Utils.inr(monthExpenses + monthAdv)}</b></div><div class="flex justify-between font-black border-t pt-1 ${netCashflow >= 0 ? 'text-emerald-800' : 'text-rose-700'}"><span>Net Cashflow:</span><span>${Utils.inr(netCashflow)}</span></div><button type="button" onclick="App.switchTab('invoices')" class="w-full mt-2 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Open Tax Invoices →</button></div>`;
 
-            document.getElementById('dashRecentQuotes').innerHTML = StorageModule.state.quotations.slice(0, 4).map(q => `<div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50/50 border border-emerald-100"><div><div class="font-black text-slate-900">${Utils.esc(q.clientName)} <span class="text-[10px] font-mono text-emerald-700">(${Utils.esc(q.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(q.status)} • ${Utils.formatDateIN(q.date)}</div></div><div class="font-black text-emerald-900">${Utils.inr(QuotationsModule.calcTotals(q).grand)}</div></div>`).join('');
-            document.getElementById('dashRecentInvoices').innerHTML = StorageModule.state.invoices.slice(0, 4).map(inv => `<div class="flex items-center justify-between p-2 rounded-xl bg-blue-50/50 border border-blue-100"><div><div class="font-black text-slate-900">${Utils.esc(inv.clientName)} <span class="text-[10px] font-mono text-blue-900">(${Utils.esc(inv.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(inv.payStatus)} • ${Utils.formatDateIN(inv.date)}</div></div><div class="font-black text-blue-950">${Utils.inr(QuotationsModule.calcTotals(inv).grand)}</div></div>`).join('');
+            document.getElementById('dashRecentQuotes').innerHTML = StorageModule.state.quotations.slice(0, 4).map(q => `<div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50/50 border border-emerald-100"><div><div class="font-black text-slate-900">${Utils.esc(q.clientName)} <span class="text-[10px] font-mono text-emerald-700">(${Utils.esc(q.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(q.status)} • ${Utils.formatDateIN(q.date)}</div></div><div class="font-black text-emerald-900">${Utils.inr(QuotationsModule.calcTotals(q).grand)}</div></div>`).join('') || `<div class="text-slate-400">No quotations yet.</div>`;
+            document.getElementById('dashRecentInvoices').innerHTML = StorageModule.state.invoices.slice(0, 4).map(inv => `<div class="flex items-center justify-between p-2 rounded-xl bg-blue-50/50 border border-blue-100"><div><div class="font-black text-slate-900">${Utils.esc(inv.clientName)} <span class="text-[10px] font-mono text-blue-900">(${Utils.esc(inv.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(inv.payStatus)} • ${Utils.formatDateIN(inv.date)}</div></div><div class="font-black text-blue-950">${Utils.inr(QuotationsModule.calcTotals(inv).grand)}</div></div>`).join('') || `<div class="text-slate-400">No invoices yet.</div>`;
         }
     };
 
@@ -2621,20 +2981,21 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         }
     };
 
-    /* ==================== 15. FASTAPI AUTH MODULE ==================== */
+    /* ==================== 15. AUTH MODULE ==================== */
     const AuthModule = {
         TOKEN_KEY: 'HF_FASTAPI_TOKEN_V1',
         appInitialized: false,
-
         getToken() {
             return sessionStorage.getItem(this.TOKEN_KEY) || localStorage.getItem(this.TOKEN_KEY) || '';
         },
-
         async unlockApp() {
             try {
                 if (!this.appInitialized) {
                     await App.init();
                     this.appInitialized = true;
+                } else {
+                    await StorageModule.loadFromServer();
+                    App.refreshAll();
                 }
                 document.getElementById('loginOverlay').classList.add('hidden');
                 document.getElementById('appShell').classList.remove('hidden');
@@ -2645,7 +3006,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 document.getElementById('loginOverlay').classList.remove('hidden');
             }
         },
-
         async lockApp() {
             const tok = this.getToken();
             if (tok) {
@@ -2658,7 +3018,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('loginPassword').value = '';
             Utils.toast('Logged out & portal locked!');
         },
-
         init() {
             const form = document.getElementById('loginForm');
             const pwdInput = document.getElementById('loginPassword');
@@ -2672,7 +3031,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             });
 
             document.getElementById('btnLogout').addEventListener('click', () => {
-                Utils.confirm('Logout & Lock Portal?', 'Are you sure you want to logout from FastAPI ERP?', () => this.lockApp());
+                Utils.confirm('Logout & Lock Portal?', 'Are you sure you want to logout from ERP?', () => this.lockApp());
             });
 
             form.addEventListener('submit', async (e) => {
@@ -2692,7 +3051,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     sessionStorage.setItem(this.TOKEN_KEY, data.token);
                     if (remember) localStorage.setItem(this.TOKEN_KEY, data.token);
                     await this.unlockApp();
-                    Utils.toast('Connected to FastAPI & SQLite3!');
+                    Utils.toast('Welcome! ERP Connected & Auto-Save Active.');
                 } catch (err) {
                     errBox.classList.remove('hidden');
                     Utils.toast('Invalid User ID or Password!', true);
@@ -2714,11 +3073,10 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
 @app.get("/", response_class=HTMLResponse)
 def serve_web_app():
-    """Serve the complete Hindustan Fabrication Web + Mobile PWA UI."""
     return HTMLResponse(content=FRONTEND_HTML)
 
 
 if __name__ == "__main__":
     import uvicorn
-    print("🚀 Starting Hindustan Fabrication FastAPI + SQLite3 ERP Server on http://127.0.0.1:8000 ...")
+    print("🚀 Starting Hindustan Fabrication ERP Server on http://127.0.0.1:8000 ...")
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
