@@ -67,14 +67,14 @@ def clean_erp_state() -> Dict[str, Any]:
         "initialized": True,
         "business": {
             "name": "HINDUSTAN FABRICATION",
-            "tagline": "Industrial Shed, Gate, Grill & Heavy Steel Fabrication Works",
+            "tagline": "Fabricating Your Imagination — Industrial Shed, Gate, Grill & Heavy Steel Works",
             "mobile": "+91 98765 43210",
             "email": "info@hindustanfabrication.in",
             "gstin": "",
             "website": "www.hindustanfabrication.in",
             "address": "Workshop & Office Address",
             "bankDetails": "",
-            "logo": "",
+            "logo": "DEFAULT_HF_LOGO",
             "signature": ""
         },
         "counters": {
@@ -413,12 +413,55 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
     <!-- ==================== SECURE LOGIN GATE PANEL ==================== -->
     <div id="loginOverlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-blue-950 to-emerald-950 overflow-y-auto">
         <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-amber-400/70 overflow-hidden my-auto">
-            <div class="bg-gradient-to-r from-orange-500 via-emerald-600 to-blue-800 p-6 text-white text-center">
-                <div class="w-16 h-16 mx-auto rounded-2xl bg-white/20 border-2 border-amber-200 flex items-center justify-center text-2xl font-black shadow-lg mb-2">
-                    HF
+            <div class="bg-gradient-to-r from-orange-500 via-emerald-600 to-blue-800 p-5 text-white text-center">
+                <div class="w-24 h-20 mx-auto rounded-2xl bg-white p-1.5 border-2 border-amber-200 flex items-center justify-center shadow-lg mb-2">
+                    <svg viewBox="0 0 320 230" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="hfBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#0a2463"/>
+                                <stop offset="50%" stop-color="#1e40af"/>
+                                <stop offset="100%" stop-color="#021024"/>
+                            </linearGradient>
+                            <linearGradient id="hfOrangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ff9e00"/>
+                                <stop offset="55%" stop-color="#ff5400"/>
+                                <stop offset="100%" stop-color="#d00000"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Welder Silhouette & Helmet -->
+                        <g fill="#071e52">
+                            <path d="M168,14 C184,12 197,25 195,43 C193,56 181,66 168,68 L156,58 L160,26 Z"/>
+                            <rect x="172" y="29" width="13" height="22" rx="3" fill="#ffffff"/>
+                            <rect x="175" y="32" width="7" height="16" rx="1.5" fill="#071e52"/>
+                            <path d="M158,32 C136,28 118,40 114,58 C111,72 122,82 135,80 L146,66 L162,62 Z"/>
+                            <path d="M135,72 L152,66 L165,78 L154,92 L136,86 Z"/>
+                            <path d="M162,76 L186,84 L182,92 L158,84 Z"/>
+                            <path d="M116,60 C92,66 86,88 100,96 C112,102 128,90 144,88" fill="none" stroke="#071e52" stroke-width="5" stroke-linecap="round"/>
+                            <line x1="96" y1="98" x2="188" y2="98" stroke="#071e52" stroke-width="3" stroke-linecap="round"/>
+                        </g>
+                        <!-- Welding Sparks -->
+                        <g stroke="#ff5400" stroke-width="3" stroke-linecap="round">
+                            <line x1="194" y1="95" x2="182" y2="66"/>
+                            <line x1="197" y1="94" x2="195" y2="54"/>
+                            <line x1="200" y1="94" x2="210" y2="48"/>
+                            <line x1="203" y1="95" x2="225" y2="58"/>
+                            <line x1="205" y1="96" x2="236" y2="74"/>
+                            <line x1="206" y1="98" x2="242" y2="90"/>
+                            <line x1="190" y1="96" x2="173" y2="76"/>
+                        </g>
+                        <circle cx="198" cy="96" r="6" fill="#ffbe0b"/>
+                        <circle cx="198" cy="96" r="3" fill="#ffffff"/>
+                        <!-- 3D Blue 'H' Monogram -->
+                        <polygon points="72,104 120,104 120,212 94,212 94,126" fill="url(#hfBlueGrad)"/>
+                        <polygon points="118,144 162,144 162,166 118,166" fill="#0d3b66"/>
+                        <polygon points="128,172 152,172 162,184 162,204" fill="#071e52"/>
+                        <!-- 3D Orange 'F' Monogram -->
+                        <polygon points="162,104 252,104 232,132 232,124 184,124 184,212 162,212" fill="url(#hfOrangeGrad)"/>
+                        <polygon points="188,146 238,146 224,168 188,168" fill="#ff6d00"/>
+                    </svg>
                 </div>
                 <h1 class="text-xl font-black tracking-tight">HINDUSTAN FABRICATION</h1>
-                <p class="text-xs font-semibold text-amber-100 mt-0.5">Persistent Business, Attendance Slip & Payroll ERP</p>
+                <p class="text-xs font-semibold text-amber-100 mt-0.5">Fabricating Your Imagination • Smart Business ERP</p>
             </div>
 
             <form id="loginForm" class="p-6 space-y-4 text-xs bg-gradient-to-b from-white to-sky-50/70">
@@ -467,9 +510,33 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             <div class="h-1.5 w-full bg-gradient-to-r from-orange-500 via-emerald-500 to-blue-700"></div>
             <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 via-emerald-600 to-blue-800 flex items-center justify-center text-white font-black text-lg shadow-md overflow-hidden shrink-0 border-2 border-amber-200">
-                        <img id="hdrLogoImg" src="" alt="Logo" class="w-full h-full object-cover hidden">
-                        <span id="hdrLogoFallback">HF</span>
+                    <div class="w-12 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md overflow-hidden shrink-0 border-2 border-amber-300 p-0.5">
+                        <img id="hdrLogoImg" src="" alt="Logo" class="w-full h-full object-contain hidden">
+                        <span id="hdrLogoFallback" class="w-full h-full flex items-center justify-center">
+                            <svg viewBox="0 0 320 230" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                <g fill="#071e52">
+                                    <path d="M168,14 C184,12 197,25 195,43 C193,56 181,66 168,68 L156,58 L160,26 Z"/>
+                                    <rect x="172" y="29" width="13" height="22" rx="3" fill="#ffffff"/>
+                                    <path d="M158,32 C136,28 118,40 114,58 C111,72 122,82 135,80 L146,66 L162,62 Z"/>
+                                    <path d="M135,72 L152,66 L165,78 L154,92 L136,86 Z"/>
+                                    <path d="M162,76 L186,84 L182,92 L158,84 Z"/>
+                                    <line x1="96" y1="98" x2="188" y2="98" stroke="#071e52" stroke-width="4" stroke-linecap="round"/>
+                                </g>
+                                <g stroke="#ff5400" stroke-width="4" stroke-linecap="round">
+                                    <line x1="194" y1="95" x2="182" y2="66"/>
+                                    <line x1="197" y1="94" x2="195" y2="54"/>
+                                    <line x1="200" y1="94" x2="210" y2="48"/>
+                                    <line x1="203" y1="95" x2="225" y2="58"/>
+                                    <line x1="205" y1="96" x2="236" y2="74"/>
+                                </g>
+                                <circle cx="198" cy="96" r="6" fill="#ffbe0b"/>
+                                <polygon points="72,104 120,104 120,212 94,212 94,126" fill="#0a2463"/>
+                                <polygon points="118,144 162,144 162,166 118,166" fill="#1e40af"/>
+                                <polygon points="128,172 152,172 162,184 162,204" fill="#071e52"/>
+                                <polygon points="162,104 252,104 232,132 232,124 184,124 184,212 162,212" fill="#ff5400"/>
+                                <polygon points="188,146 238,146 224,168 188,168" fill="#ff9e00"/>
+                            </svg>
+                        </span>
                     </div>
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
@@ -569,7 +636,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                                 <span class="text-xs font-extrabold text-slate-700">Select Date:</span>
                                 <input type="date" id="attDateInput" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">
                                 <span class="px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-[11px] font-extrabold">
-                                    ⏰ Standard Shift: <b id="lblShiftRange">09:00 AM – 06:30 PM</b> (1:00–2:00 PM Lunch • OT after 06:30 PM)
+                                    ⏰ Standard Shift: <b id="lblShiftRange">09:00 – 18:30</b> (1:00–2:00 PM Lunch • OT after Out Time)
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
@@ -1076,6 +1143,33 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                             <div>
+                                <h3 class="text-sm font-black text-slate-900">💧 Multi-Layer Watermark Studio (Text & Image Upload)</h3>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" id="btnAddTextWatermark" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold">+ Add Text Watermark</button>
+                                <label class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold cursor-pointer">📤 Upload Image Watermark<input type="file" id="addImgWatermarkFile" accept="image/*" class="hidden"></label>
+                                <button type="button" id="btnSaveWatermark" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">💾 Save Watermarks</button>
+                            </div>
+                        </div>
+                        <div id="multiWatermarksList" class="space-y-3"></div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                            <div><h3 class="text-sm font-black text-slate-900">🎛️ Master Module Studio</h3></div>
+                            <button type="button" id="btnSaveModuleStudio" class="px-4 py-2 rounded-xl bg-blue-900 text-white font-extrabold">💾 Apply Layout</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <div><label class="block font-extrabold text-slate-700 mb-1">Tab Button Shape</label><select id="modTabShapeSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="rounded">Rounded Card</option><option value="pill">Full Pill</option><option value="square">Sharp Box</option><option value="underline">Underline Tab</option></select></div>
+                            <div><label class="block font-extrabold text-slate-700 mb-1">Navigation Alignment</label><select id="modNavAlignSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="justify-start">Left Aligned</option><option value="justify-center">Center Aligned</option><option value="justify-end">Right Aligned</option><option value="justify-between">Full Stretch</option></select></div>
+                            <div><label class="block font-extrabold text-slate-700 mb-1">Divider Line Position</label><select id="modLineStyleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="bottom-thin">Bottom Thin Line</option><option value="bottom-thick">Bottom Thick Blue Accent</option><option value="top-bottom">Top + Bottom Double Line</option><option value="dashed">Bottom Dashed Line</option><option value="none">No Divider Line</option></select></div>
+                        </div>
+                        <div id="moduleStudioList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                            <div>
                                 <h3 class="text-sm font-black text-slate-900">🧩 Custom Module & Code Studio (Naya Module Code Daal Kar Working Banayein & Sync Karein)</h3>
                                 <p class="text-[11px] font-medium text-slate-500">Koi bhi naya HTML/JS module code paste karein — ye navigation bar mein live tab ban jayega aur ERP data (`HF_ERP.getState()`, `HF_ERP.saveState()`) ke saath aapas mein sync rahega</p>
                             </div>
@@ -1179,98 +1273,100 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                             <div class="text-[11px] text-slate-600 font-semibold">Printed on Smart QR ID Card</div>
                         </div>
                     </div>
-        mergeRecordsById(serverArr = [], localArr = []) {
-            const map = new Map();
-            (Array.isArray(localArr) ? localArr : []).forEach(item => { if (item && item.id) map.set(item.id, item); });
-            (Array.isArray(serverArr) ? serverArr : []).forEach(item => { if (item && item.id) map.set(item.id, item); });
-            return Array.from(map.values());
-        },
+                    <div class="flex gap-2">
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Employee ID *</label>
+                            <input type="text" id="empCustomIdInput" required class="w-32 px-3 py-1.5 rounded-xl border border-blue-300 font-mono font-black bg-white uppercase">
+                        </div>
+                        <div>
+                            <label class="block font-extrabold text-slate-700 mb-1">Status</label>
+                            <select id="empStatusInput" class="px-3 py-1.5 rounded-xl border border-slate-300 font-extrabold bg-white"><option value="Active">🟢 Active</option><option value="On Leave">🟡 On Leave</option><option value="Inactive">🔴 Inactive</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                    <div class="font-black text-blue-950 uppercase text-[11px]">1. Personal & Emergency Contact</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Full Name *</label><input type="text" id="empNameInput" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Father's Name</label><input type="text" id="empFatherInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Date of Birth</label><input type="date" id="empDobInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Gender</label><select id="empGenderInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Mobile No. *</label><input type="text" id="empMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Alternate Mobile</label><input type="text" id="empAltMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Blood Group</label><input type="text" id="empBloodInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Emergency Name</label><input type="text" id="empEmergNameInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Emergency Phone</label><input type="text" id="empEmergMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                    </div>
+                </div>
+                <div class="bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
+                    <div class="font-black text-emerald-950 uppercase text-[11px]">2. Trade, Site & Wage</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Trade / Role *</label><input type="text" id="empRoleInput" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Department / Site</label><input type="text" id="empDeptInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Date of Joining</label><input type="date" id="empJoinDateInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Daily Wage (₹) *</label><input type="number" id="empWageInput" required min="100" value="700" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-extrabold text-emerald-700 bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">OT Multiplier</label><select id="empOtMultInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="1">1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">UAN / PF / ESIC</label><input type="text" id="empPfInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                    </div>
+                </div>
+                <div class="bg-amber-50/60 p-3.5 rounded-2xl border border-amber-200 space-y-2.5">
+                    <div class="font-black text-amber-950 uppercase text-[11px]">3. KYC IDs, Address & Bank</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Aadhaar No.</label><input type="text" id="empAadhaarInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">PAN No.</label><input type="text" id="empPanInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">UPI ID</label><input type="text" id="empUpiInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Bank Name</label><input type="text" id="empBankNameInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">Account Number</label><input type="text" id="empBankAcInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
+                        <div><label class="block font-extrabold text-slate-700 mb-1">IFSC Code</label><input type="text" id="empIfscInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
+                        <div class="sm:col-span-3"><label class="block font-extrabold text-slate-700 mb-1">Full Address</label><input type="text" id="empAddressInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="btnCancelEmpModal" class="px-4 py-2.5 rounded-xl bg-slate-100 font-extrabold">Cancel</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-800 text-white font-black shadow-sm">💾 Save Worker KYC</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-        mergeAttendanceMaps(serverAtt = {}, localAtt = {}) {
-            const merged = { ...(localAtt || {}) };
-            Object.entries(serverAtt || {}).forEach(([dt, dayObj]) => {
-                merged[dt] = { ...(merged[dt] || {}), ...(dayObj || {}) };
-            });
-            return merged;
-        },
+    <!-- MODAL: A4 PRINT STUDIO -->
+    <div id="printPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex flex-col">
+        <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 no-print">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">A4 PRINT STUDIO</span>
+                <h3 id="printPreviewTitle" class="text-sm font-extrabold">Document Preview</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnModalDirectPrint" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black">🖨️ Print / Save PDF</button>
+                <button type="button" id="btnModalPopupPrint" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs font-black">↗ Open Clean Print Window</button>
+                <button type="button" id="btnClosePrintModal" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">✕ Close</button>
+            </div>
+        </div>
+        <div id="printModalBody" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-700/90"></div>
+    </div>
 
-        mergeStateSafely(baseDef, incoming) {
-            const merged = {
-                ...baseDef,
-                ...incoming,
-                business: { ...baseDef.business, ...(incoming.business || {}) },
-                counters: { ...baseDef.counters, ...(incoming.counters || {}) },
-                settings: {
-                    ...baseDef.settings,
-                    ...(incoming.settings || {}),
-                    permissions: { ...baseDef.settings.permissions, ...(incoming.settings?.permissions || {}) },
-                    shiftConfig: { ...baseDef.settings.shiftConfig, ...(incoming.settings?.shiftConfig || {}) },
-                    moduleLayout: {
-                        ...baseDef.settings.moduleLayout,
-                        ...(incoming.settings?.moduleLayout || {}),
-                        labels: { ...baseDef.settings.moduleLayout.labels, ...(incoming.settings?.moduleLayout?.labels || {}) }
-                    },
-                    customModules: Array.isArray(incoming.settings?.customModules) ? incoming.settings.customModules : []
-                }
-            };
-            return merged;
-        },
+    <!-- MODAL: CONFIRMATION -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-5 shadow-2xl space-y-4 text-xs">
+            <h3 id="confirmModalTitle" class="text-base font-black text-slate-900">Confirm Action</h3>
+            <p id="confirmModalMsg" class="text-slate-600 font-medium leading-relaxed"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-slate-100 font-extrabold">Cancel</button>
+                <button type="button" id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">Yes, Proceed</button>
+            </div>
+        </div>
+    </div>
 
-        async loadFromServer(silent = false) {
-            const res = await fetch(`/api/state?t=${Date.now()}`, {
-                headers: this.authHeaders(),
-                cache: "no-store"
-            });
-            if (!res.ok) throw new Error("Failed to load state from server");
-            const data = await res.json();
-            const serverState = data.state;
+    <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden max-w-xs bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-xs font-bold"></div>
+    <div id="print-stage" class="hidden"></div>
 
-            const badgeMode = document.getElementById('dbModeBadge');
-            if (badgeMode && data.db_mode) {
-                badgeMode.textContent = data.db_mode === "PostgreSQL Cloud" ? "☁️ CLOUD SYNCED" : "⚠️ LOCAL SQLITE";
-            }
+    <script>
+    /* ==================== 1. UTILITIES ==================== */
+    const DEFAULT_HF_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg"><rect width="360" height="300" rx="18" fill="#ffffff"/><g fill="#071e52"><path d="M188,12 C204,10 217,23 215,41 C213,54 201,64 188,66 L176,56 L180,24 Z"/><rect x="192" y="27" width="13" height="22" rx="3" fill="#ffffff"/><rect x="195" y="30" width="7" height="16" rx="1.5" fill="#071e52"/><path d="M178,30 C156,26 138,38 134,56 C131,70 142,80 155,78 L166,64 L182,60 Z"/><path d="M155,70 L172,64 L185,76 L174,90 L156,84 Z"/><path d="M182,74 L206,82 L202,90 L178,82 Z"/><path d="M136,58 C112,64 106,86 120,94 C132,100 148,88 164,86" fill="none" stroke="#071e52" stroke-width="5" stroke-linecap="round"/><line x1="116" y1="96" x2="208" y2="96" stroke="#071e52" stroke-width="3" stroke-linecap="round"/></g><g stroke="#ff5400" stroke-width="3" stroke-linecap="round"><line x1="214" y1="93" x2="202" y2="64"/><line x1="217" y1="92" x2="215" y2="52"/><line x1="220" y1="92" x2="230" y2="46"/><line x1="223" y1="93" x2="245" y2="56"/><line x1="225" y1="94" x2="256" y2="72"/><line x1="226" y1="96" x2="262" y2="88"/><line x1="210" y1="94" x2="193" y2="74"/></g><circle cx="218" cy="94" r="6" fill="#ffbe0b"/><circle cx="218" cy="94" r="3" fill="#ffffff"/><polygon points="92,102 140,102 140,204 114,204 114,124" fill="#0a2463"/><polygon points="138,140 182,140 182,162 138,162" fill="#1e40af"/><polygon points="148,168 172,168 182,180 182,198" fill="#071e52"/><polygon points="182,102 272,102 252,130 252,122 204,122 204,204 182,204" fill="#ff5400"/><polygon points="208,142 258,142 244,164 208,164" fill="#ff9e00"/><text x="180" y="236" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="31" fill="#071e52" letter-spacing="1">HINDUSTAN</text><rect x="34" y="251" width="44" height="5" fill="#ff5400"/><text x="180" y="261" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="18" fill="#ff5400" letter-spacing="4">FABRICATION</text><rect x="282" y="251" width="44" height="5" fill="#ff5400"/><text x="180" y="285" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="18" fill="#071e52">Fabricating Your Imagination</text></svg>`);
 
-            const mirrorState = this.findBestBrowserBackup();
-
-            // If server restarted blank on free tier, automatically restore & merge from this device's cache
-            if (!this.hasRealRecords(serverState) && this.hasRealRecords(mirrorState)) {
-                this.state = this.mergeStateSafely(serverState, mirrorState);
-                await this.save(true);
-                if (!silent) Utils.toast('✅ Purana data server par restore & sync ho gaya!');
-            } else {
-                // Server is the Single Source of Truth across Mobile & Desktop
-                this.state = this.mergeStateSafely(serverState, serverState);
-                try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
-            }
-            if (!this.state.counters) {
-                this.state.counters = { emp: this.state.employees.length, quote: this.state.quotations.length, invoice: this.state.invoices.length, expense: this.state.expenses.length, advance: this.state.advances.length, doc: 0 };
-            }
-        },
-
-        async save(immediate = false) {
-            try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
-            const badge = document.getElementById('dbSyncBadge');
-            if (badge) { badge.textContent = "↻ Syncing..."; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
-
-            const doPush = async () => {
-                try {
-                    const res = await fetch("/api/state", {
-                        method: "PUT",
-                        headers: this.authHeaders(),
-                        body: JSON.stringify({ state: this.state })
-                    });
-                    if (res.ok && badge) {
-                        badge.textContent = "● Synced All Devices";
-                        badge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold";
-                    }
-                } catch (e) {
-                    if (badge) { badge.textContent = "⚠ Offline Local"; badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-extrabold"; }
-                }
-            };
-
-            clearTimeout(this._saveTimer);
-            if (immediate) await doPush();
-            else this._saveTimer = setTimeout(doPush, 120);
+    const Utils = {
+        esc(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         },
         uid(prefix = 'ID') {
             return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
@@ -1306,7 +1402,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const [ih, im] = sc.defaultIn.split(':').map(Number);
             const [oh, om] = sc.defaultOut.split(':').map(Number);
             const totalSpan = Math.max(1, ((oh * 60 + om) - (ih * 60 + im)) / 60);
-            // 09:00 to 18:30 = 9.5 hrs span minus 1 hr lunch (13:00-14:00) = 8.5 net working hours
             return totalSpan > 6 ? (totalSpan - 1) : totalSpan;
         },
         calcOtSeconds(inTime, outTime) {
@@ -1316,7 +1411,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const shiftEndSec = sh * 3600 + sm * 60;
             const [oh, om, os = 0] = outTime.split(':').map(Number);
             const outSec = oh * 3600 + om * 60 + os;
-            // OT counts strictly after scheduled shift end time (e.g., 18:30 / 6:30 PM)
             return outSec > shiftEndSec ? (outSec - shiftEndSec) : 0;
         },
         toast(msg, isError = false) {
@@ -1406,7 +1500,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
 
         mergeStateSafely(baseDef, incoming) {
-            const merged = {
+            return {
                 ...baseDef,
                 ...incoming,
                 business: { ...baseDef.business, ...(incoming.business || {}) },
@@ -1424,25 +1518,28 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     customModules: Array.isArray(incoming.settings?.customModules) ? incoming.settings.customModules : []
                 }
             };
-            return merged;
         },
 
-        async loadFromServer() {
-            const res = await fetch("/api/state", { headers: this.authHeaders() });
+        async loadFromServer(silent = false) {
+            const res = await fetch(`/api/state?t=${Date.now()}`, {
+                headers: this.authHeaders(),
+                cache: "no-store"
+            });
             if (!res.ok) throw new Error("Failed to load state from server");
             const data = await res.json();
             const serverState = data.state;
 
             const badgeMode = document.getElementById('dbModeBadge');
-            if (badgeMode && data.db_mode) badgeMode.textContent = data.db_mode;
+            if (badgeMode && data.db_mode) {
+                badgeMode.textContent = data.db_mode === "PostgreSQL Cloud" ? "☁️ CLOUD SYNCED" : "⚠️ LOCAL SQLITE";
+            }
 
             const mirrorState = this.findBestBrowserBackup();
 
-            // Automatically recover old data from browser if server database is empty after deploy/restart
             if (!this.hasRealRecords(serverState) && this.hasRealRecords(mirrorState)) {
                 this.state = this.mergeStateSafely(serverState, mirrorState);
-                this.save(true);
-                Utils.toast('✅ Purana data automatically recover & server par sync ho gaya!');
+                await this.save(true);
+                if (!silent) Utils.toast('✅ Purana data server par restore & sync ho gaya!');
             } else {
                 this.state = this.mergeStateSafely(serverState, serverState);
                 try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
@@ -1452,10 +1549,10 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             }
         },
 
-        save(immediate = false) {
+        async save(immediate = false) {
             try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
             const badge = document.getElementById('dbSyncBadge');
-            if (badge) { badge.textContent = "↻ Saving..."; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
+            if (badge) { badge.textContent = "↻ Syncing..."; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
 
             const doPush = async () => {
                 try {
@@ -1465,17 +1562,17 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         body: JSON.stringify({ state: this.state })
                     });
                     if (res.ok && badge) {
-                        badge.textContent = "● Saved & Synced";
+                        badge.textContent = "● Synced All Devices";
                         badge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold";
                     }
                 } catch (e) {
-                    if (badge) { badge.textContent = "⚠ Local Saved"; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
+                    if (badge) { badge.textContent = "⚠ Offline Local"; badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-extrabold"; }
                 }
             };
 
             clearTimeout(this._saveTimer);
-            if (immediate) doPush();
-            else this._saveTimer = setTimeout(doPush, 180);
+            if (immediate) await doPush();
+            else this._saveTimer = setTimeout(doPush, 120);
         },
 
         peekNextId(type) {
@@ -2098,7 +2195,8 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('bizAddressInput').value = b.address || '';
             document.getElementById('bizBankInput').value = b.bankDetails || '';
             const lp = document.getElementById('bizLogoPreview');
-            if (b.logo) { lp.src = b.logo; lp.classList.remove('hidden'); } else lp.classList.add('hidden');
+            const activeLogo = (!b.logo || b.logo === 'DEFAULT_HF_LOGO') ? DEFAULT_HF_LOGO_SVG : b.logo;
+            lp.src = activeLogo; lp.classList.remove('hidden');
             const sp = document.getElementById('bizSignPreview');
             if (b.signature) { sp.src = b.signature; sp.classList.remove('hidden'); } else sp.classList.add('hidden');
         },
@@ -2106,8 +2204,11 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const biz = StorageModule.state.business;
             document.getElementById('hdrCompanyName').textContent = biz.name || 'HINDUSTAN FABRICATION';
             const logoImg = document.getElementById('hdrLogoImg'), logoFb = document.getElementById('hdrLogoFallback');
-            if (biz.logo) { logoImg.src = biz.logo; logoImg.classList.remove('hidden'); logoFb.classList.add('hidden'); }
-            else { logoImg.classList.add('hidden'); logoFb.classList.remove('hidden'); logoFb.textContent = (biz.name || 'HF').slice(0, 2).toUpperCase(); }
+            if (biz.logo && biz.logo !== 'DEFAULT_HF_LOGO') {
+                logoImg.src = biz.logo; logoImg.classList.remove('hidden'); logoFb.classList.add('hidden');
+            } else {
+                logoImg.classList.add('hidden'); logoFb.classList.remove('hidden');
+            }
             const gCfg = StorageModule.state.settings.gstEmailConfig || {};
             const metaParts = [biz.address];
             if (biz.mobile) metaParts.push(`Mob: ${biz.mobile}`);
@@ -2416,10 +2517,8 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 const payload = {
                     id: editId || `EXP-${String((StorageModule.state.counters.expense || 0) + 1).padStart(3, '0')}`,
                     date: document.getElementById('expDate').value || today,
-                    category: document.getElementById('expCategory').value,
-                    title: document.getElementById('expTitle').value.trim(),
-                    vendor: document.getElementById('expVendor').value.trim(),
-                    mode: document.getElementById('expMode').value,
+                    category: document.getElementById('expCategory').value, title: document.getElementById('expTitle').value.trim(),
+                    vendor: document.getElementById('expVendor').value.trim(), mode: document.getElementById('expMode').value,
                     billImage: this.tempBillImage || (existing ? existing.billImage || '' : ''),
                     amount: Number(document.getElementById('expAmount').value) || 0
                 };
@@ -2541,6 +2640,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
         buildDecoratedSheet({ docType, themeKey, serialNo, customBannerTitle, verifyText, innerBodyHTML }) {
             const biz = StorageModule.state.business;
+            const sheetLogo = (!biz.logo || biz.logo === 'DEFAULT_HF_LOGO') ? DEFAULT_HF_LOGO_SVG : biz.logo;
             const theme = StorageModule.state.settings.docThemes[themeKey] || StorageModule.state.settings.docThemes.letterhead;
             const { gstLine, emailLine } = this.getCompanyContactLines(docType);
             const qrId = `qr-${serialNo.replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -2558,7 +2658,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const isDark = theme.shape === 'architectural' || theme.shape === 'ledger-diagonal';
             return `<div class="a4-paper-base" style="background:${theme.shape === 'royal-corner' ? '#fffdf7' : '#ffffff'};">${decorSVG}${this.watermarkHTML(docType)}<div class="a4-layer-content"><div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:${theme.shape === 'curved-wave' ? '16px' : '4px'};">
-                    <div style="display:flex;align-items:center;gap:12px;">${biz.logo ? `<img src="${biz.logo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover;background:#fff;border:2px solid ${theme.accent};">` : ''}<div>
+                    <div style="display:flex;align-items:center;gap:12px;">${sheetLogo ? `<img src="${sheetLogo}" style="width:62px;height:54px;border-radius:10px;object-fit:contain;background:#fff;padding:2px;border:2px solid ${theme.accent};">` : ''}<div>
                         <div style="font-size:21px;font-weight:900;color:${isDark ? '#fff' : '#0f172a'};">${Utils.esc(biz.name)}</div>
                         <div style="font-size:10.5px;font-weight:700;color:${isDark ? '#e2e8f0' : '#475569'};">${Utils.esc(biz.tagline)}</div>
                         <div style="font-size:10px;color:${isDark ? '#e2e8f0' : '#475569'};">${Utils.esc(biz.address)} • Mob: ${Utils.esc(biz.mobile)}${gstLine}${emailLine}</div>
@@ -3188,6 +3288,18 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 </button>
             `).join('');
             document.getElementById('dashModulesGrid').innerHTML = builtInCards + customCards;
+
+            const netCashflow = invReceived - monthExpenses - monthAdv;
+            document.getElementById('dashReportsSummaryGrid').innerHTML = `
+                <div class="bg-gradient-to-b from-sky-50/90 to-white rounded-2xl border border-sky-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-sky-950 text-sm">📅 Today's Attendance Summary</div><div class="flex justify-between"><span>Registered Workers:</span><b>${emps.length}</b></div><div class="flex justify-between text-emerald-700"><span>Present Today:</span><b>${todayPresent}</b></div><div class="flex justify-between text-rose-700"><span>Absent / Half-Day:</span><b>${emps.length - todayPresent}</b></div><button type="button" onclick="App.switchTab('attendance'); AttendanceModule.switchSubView('empSlip');" class="w-full mt-2 py-2 rounded-xl bg-sky-700 text-white font-extrabold">🧾 Print Employee Attendance Slips →</button></div>
+                <div class="bg-gradient-to-b from-indigo-50/90 to-white rounded-2xl border border-indigo-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-indigo-950 text-sm">💰 This Month Payroll (${monthISO})</div><div class="flex justify-between"><span>Gross Wages + OT:</span><b>${Utils.inr(monthGrossPayroll)}</b></div><div class="flex justify-between text-rose-700"><span>Advance / Paid:</span><b>-${Utils.inr(monthAdv)}</b></div><div class="flex justify-between text-blue-900 font-black border-t pt-1"><span>Net Payable:</span><span>${Utils.inr(monthNetPayroll)}</span></div><button type="button" onclick="PrintModule.printMonthlyPayrollReport('${monthISO}')" class="w-full mt-2 py-2 rounded-xl bg-indigo-800 text-white font-extrabold">🖨️ Print Payroll A4</button></div>
+                <div class="bg-gradient-to-b from-amber-50/90 to-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-amber-950 text-sm">📈 Billing & Net Cashflow</div><div class="flex justify-between text-emerald-700"><span>Received:</span><b>${Utils.inr(invReceived)}</b></div><div class="flex justify-between text-rose-700"><span>Expenses + Adv:</span><b>-${Utils.inr(monthExpenses + monthAdv)}</b></div><div class="flex justify-between font-black border-t pt-1 ${netCashflow >= 0 ? 'text-emerald-800' : 'text-rose-700'}"><span>Net Cashflow:</span><span>${Utils.inr(netCashflow)}</span></div><button type="button" onclick="App.switchTab('invoices')" class="w-full mt-2 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Open Tax Invoices →</button></div>`;
+
+            document.getElementById('dashRecentQuotes').innerHTML = StorageModule.state.quotations.slice(0, 4).map(q => `<div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50/50 border border-emerald-100"><div><div class="font-black text-slate-900">${Utils.esc(q.clientName)} <span class="text-[10px] font-mono text-emerald-700">(${Utils.esc(q.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(q.status)} • ${Utils.formatDateIN(q.date)}</div></div><div class="font-black text-emerald-900">${Utils.inr(QuotationsModule.calcTotals(q).grand)}</div></div>`).join('') || `<div class="text-slate-400">No quotations yet.</div>`;
+            document.getElementById('dashRecentInvoices').innerHTML = StorageModule.state.invoices.slice(0, 4).map(inv => `<div class="flex items-center justify-between p-2 rounded-xl bg-blue-50/50 border border-blue-100"><div><div class="font-black text-slate-900">${Utils.esc(inv.clientName)} <span class="text-[10px] font-mono text-blue-900">(${Utils.esc(inv.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(inv.payStatus)} • ${Utils.formatDateIN(inv.date)}</div></div><div class="font-black text-blue-950">${Utils.inr(QuotationsModule.calcTotals(inv).grand)}</div></div>`).join('') || `<div class="text-slate-400">No invoices yet.</div>`;
+        }
+    };
+
     /* ==================== 14. APP CONTROLLER & LIVE CUSTOM MODULE BRIDGE ==================== */
     window.HF_ERP = {
         getState() { return StorageModule.state; },
@@ -3268,7 +3380,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             SettingsModule.applyPermissionsAndMaintenance(); SettingsModule.applyWallpaper();
             BusinessModule.renderHeader(); this.refreshAll(); this.switchTab('dashboard');
 
-            // Auto-sync across Mobile & Desktop every 15 seconds when idle
             setInterval(async () => {
                 if (!document.hidden && !StorageModule._saveTimer) {
                     try {
@@ -3318,7 +3429,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             Utils.toast('Logged out & portal locked!');
         },
         init() {
-            // Clear any old persistent login token from previous version
             localStorage.removeItem('HF_FASTAPI_TOKEN_V1');
 
             const form = document.getElementById('loginForm');
