@@ -98,6 +98,12 @@ def clean_erp_state() -> Dict[str, Any]:
                 "reports": True, "business": True, "quotations": True, "invoices": True,
                 "expenses": True, "settings": True
             },
+            "shiftConfig": {
+                "defaultIn": "09:00",
+                "defaultOut": "18:30",
+                "lunchStart": "13:00",
+                "lunchEnd": "14:00"
+            },
             "moduleLayout": {
                 "shape": "rounded",
                 "align": "justify-start",
@@ -362,6 +368,14 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            background: transparent !important;
+        }
+        .a4-layer-content table,
+        .a4-layer-content thead,
+        .a4-layer-content tbody,
+        .a4-layer-content tr,
+        .a4-layer-content td {
+            background-color: transparent;
         }
         .id-card-box {
             width: 86mm;
@@ -431,9 +445,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 </div>
 
                 <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
-                    <label class="flex items-center gap-1.5 cursor-pointer">
-                        <input type="checkbox" id="loginRememberCheck" checked class="rounded"> Keep me logged in
-                    </label>
+                    <span class="text-blue-900 font-extrabold">🛡️ Fresh Login Required Every Session</span>
                     <span class="text-emerald-700 font-extrabold">🔒 Auto-Save Active</span>
                 </div>
 
@@ -547,15 +559,28 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
                 <!-- SUBVIEW A: DAILY ENTRY -->
                 <div id="attViewDaily" class="space-y-4">
-                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold text-slate-700">Select Date:</span>
-                            <input type="date" id="attDateInput" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">
+                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-extrabold text-slate-700">Select Date:</span>
+                                <input type="date" id="attDateInput" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50">
+                                <span class="px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-950 text-[11px] font-extrabold">
+                                    ⏰ Standard Shift: <b id="lblShiftRange">09:00 AM – 06:30 PM</b> (1:00–2:00 PM Lunch • OT after 06:30 PM)
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="btnMarkAllPresent" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">✅ Mark All Present</button>
+                                <button type="button" id="btnSaveAttendanceNow" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs">💾 Save Attendance</button>
+                                <button type="button" id="btnPrintDailyAtt" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold shadow-xs">🖨️ Print Today Sheet</button>
+                            </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button type="button" id="btnMarkAllPresent" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">✅ Mark All Present</button>
-                            <button type="button" id="btnSaveAttendanceNow" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs">💾 Save Attendance</button>
-                            <button type="button" id="btnPrintDailyAtt" class="px-3.5 py-2 rounded-xl bg-blue-900 hover:bg-blue-950 text-white text-xs font-extrabold shadow-xs">🖨️ Print Today Sheet</button>
+                        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+                            <span class="font-extrabold text-slate-700">⚙️ Custom Shift Time (OT starts after Out Time):</span>
+                            <label class="font-bold text-slate-600">In:</label>
+                            <input type="time" id="shiftDefaultInInput" value="09:00" class="px-2 py-1 rounded-lg border border-slate-300 font-bold bg-white">
+                            <label class="font-bold text-slate-600">Out (OT Start):</label>
+                            <input type="time" id="shiftDefaultOutInput" value="18:30" class="px-2 py-1 rounded-lg border border-slate-300 font-bold bg-white">
+                            <button type="button" id="btnApplyShiftConfig" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-extrabold">Save Shift Time</button>
                         </div>
                     </div>
                     <div id="attDailyStats" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
@@ -953,7 +978,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         </div>
                         <button type="button" id="btnPrintExpenseReport" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold">🖨️ Print A4 Expense Statement</button>
                     </div>
-                    <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 pt-2 border-t border-slate-100">
+                    <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2.5 pt-2 border-t border-slate-100 items-center">
                         <input type="hidden" id="expEditId" value="">
                         <input type="date" id="expDate" required class="px-3 py-2 rounded-xl border border-slate-300 font-bold">
                         <select id="expCategory" class="px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
@@ -968,6 +993,10 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <input type="text" id="expTitle" required placeholder="Expense Description *" class="px-3 py-2 rounded-xl border border-slate-300 font-bold lg:col-span-2">
                         <input type="text" id="expVendor" placeholder="Vendor Name" class="px-3 py-2 rounded-xl border border-slate-300 font-semibold">
                         <select id="expMode" class="px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="Cash">💵 Cash</option><option value="UPI">📱 UPI</option><option value="Bank">🏦 Bank</option></select>
+                        <label class="px-2.5 py-2 rounded-xl border border-dashed border-rose-400 bg-rose-50/70 hover:bg-rose-100 text-rose-900 font-extrabold text-center cursor-pointer truncate" title="Upload Bill / Receipt Photo">
+                            <span id="expBillLabel">📎 Upload Bill</span>
+                            <input type="file" id="expBillFile" accept="image/*" class="hidden">
+                        </label>
                         <div class="flex gap-1.5"><input type="number" id="expAmount" required min="1" placeholder="₹ Amount" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-extrabold text-rose-700"><button type="submit" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-black shrink-0">Save</button></div>
                     </form>
                 </div>
@@ -993,7 +1022,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
-                            <thead><tr class="bg-rose-950 text-white text-[11px] uppercase"><th class="p-2.5">Date</th><th class="p-2.5">Category</th><th class="p-2.5">Description & Vendor</th><th class="p-2.5">Mode</th><th class="p-2.5 text-right">Amount (₹)</th><th class="p-2.5 text-center">Actions</th></tr></thead>
+                            <thead><tr class="bg-rose-950 text-white text-[11px] uppercase"><th class="p-2.5">Date</th><th class="p-2.5">Category</th><th class="p-2.5">Description & Vendor</th><th class="p-2.5">Mode</th><th class="p-2.5 text-center">Bill Receipt</th><th class="p-2.5 text-right">Amount (₹)</th><th class="p-2.5 text-center">Actions</th></tr></thead>
                             <tbody id="expensesListBody" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
@@ -1271,12 +1300,32 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const s = Math.max(0, Math.round(Number(totalSec) || 0));
             return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         },
+        getShiftConfig() {
+            const sc = StorageModule?.state?.settings?.shiftConfig || {};
+            return {
+                defaultIn: sc.defaultIn || '09:00',
+                defaultOut: sc.defaultOut || '18:30',
+                lunchStart: sc.lunchStart || '13:00',
+                lunchEnd: sc.lunchEnd || '14:00'
+            };
+        },
+        getShiftPaidHours() {
+            const sc = this.getShiftConfig();
+            const [ih, im] = sc.defaultIn.split(':').map(Number);
+            const [oh, om] = sc.defaultOut.split(':').map(Number);
+            const totalSpan = Math.max(1, ((oh * 60 + om) - (ih * 60 + im)) / 60);
+            // 09:00 to 18:30 = 9.5 hrs span minus 1 hr lunch (13:00-14:00) = 8.5 net working hours
+            return totalSpan > 6 ? (totalSpan - 1) : totalSpan;
+        },
         calcOtSeconds(inTime, outTime) {
             if (!inTime || !outTime) return 0;
-            const [ih, im, is = 0] = inTime.split(':').map(Number);
+            const sc = this.getShiftConfig();
+            const [sh, sm] = sc.defaultOut.split(':').map(Number);
+            const shiftEndSec = sh * 3600 + sm * 60;
             const [oh, om, os = 0] = outTime.split(':').map(Number);
-            const worked = (oh * 3600 + om * 60 + os) - (ih * 3600 + im * 60 + is);
-            return worked > 28800 ? (worked - 28800) : 0;
+            const outSec = oh * 3600 + om * 60 + os;
+            // OT counts strictly after scheduled shift end time (e.g., 18:30 / 6:30 PM)
+            return outSec > shiftEndSec ? (outSec - shiftEndSec) : 0;
         },
         toast(msg, isError = false) {
             const box = document.getElementById('toastBox');
@@ -1431,6 +1480,25 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             dateInput.value = Utils.todayISO();
             dateInput.addEventListener('change', () => this.render());
 
+            const sc = Utils.getShiftConfig();
+            document.getElementById('shiftDefaultInInput').value = sc.defaultIn;
+            document.getElementById('shiftDefaultOutInput').value = sc.defaultOut;
+            document.getElementById('lblShiftRange').textContent = `${sc.defaultIn} – ${sc.defaultOut}`;
+
+            document.getElementById('btnApplyShiftConfig').addEventListener('click', () => {
+                const newIn = document.getElementById('shiftDefaultInInput').value || '09:00';
+                const newOut = document.getElementById('shiftDefaultOutInput').value || '18:30';
+                StorageModule.state.settings.shiftConfig = {
+                    ...Utils.getShiftConfig(),
+                    defaultIn: newIn,
+                    defaultOut: newOut
+                };
+                document.getElementById('lblShiftRange').textContent = `${newIn} – ${newOut}`;
+                StorageModule.save(true);
+                this.render();
+                Utils.toast(`Shift time saved (${newIn} to ${newOut})! OT calculated after ${newOut}.`);
+            });
+
             document.getElementById('attSlipFromDate').value = `${Utils.currentMonthISO()}-01`;
             document.getElementById('attSlipToDate').value = Utils.todayISO();
             document.getElementById('attTotalMonthInput').value = Utils.currentMonthISO();
@@ -1442,25 +1510,29 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
             document.getElementById('btnMarkAllPresent').addEventListener('click', () => {
                 const d = dateInput.value || Utils.todayISO();
+                const shift = Utils.getShiftConfig();
                 if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
                 StorageModule.state.employees.forEach(emp => {
                     const prev = StorageModule.state.attendance[d][emp.id] || {};
+                    const inT = prev.inTime || shift.defaultIn;
+                    const outT = prev.outTime || shift.defaultOut;
                     StorageModule.state.attendance[d][emp.id] = {
-                        status: 'P', inTime: prev.inTime || '09:00', outTime: prev.outTime || '17:00', otSeconds: prev.otSeconds || 0
+                        status: 'P', inTime: inT, outTime: outT, otSeconds: Utils.calcOtSeconds(inT, outT)
                     };
                 });
                 StorageModule.save(true);
                 this.render();
                 DashboardModule.render();
-                Utils.toast('All workers marked Present & Saved!');
+                Utils.toast(`All workers marked Present (${shift.defaultIn} - ${shift.defaultOut}) & Saved!`);
             });
 
             document.getElementById('btnSaveAttendanceNow').addEventListener('click', () => {
                 const d = dateInput.value || Utils.todayISO();
+                const shift = Utils.getShiftConfig();
                 if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
                 StorageModule.state.employees.forEach(emp => {
                     if (!StorageModule.state.attendance[d][emp.id]) {
-                        StorageModule.state.attendance[d][emp.id] = { status: 'A', inTime: '09:00', outTime: '17:00', otSeconds: 0 };
+                        StorageModule.state.attendance[d][emp.id] = { status: 'Not Marked', inTime: shift.defaultIn, outTime: shift.defaultOut, otSeconds: 0 };
                     }
                 });
                 StorageModule.save(true);
@@ -1522,16 +1594,17 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const allDates = Object.keys(StorageModule.state.attendance || {})
                 .filter(d => (!fromDate || d >= fromDate) && (!toDate || d <= toDate))
                 .sort();
+            const paidHrs = Utils.getShiftPaidHours();
             let pDays = 0, hdDays = 0, aDays = 0, otSec = 0, totalEarn = 0;
             const records = [];
             allDates.forEach(d => {
                 const r = StorageModule.state.attendance[d]?.[emp.id];
-                if (!r) return;
+                if (!r || r.status === 'Not Marked') return;
                 if (r.status === 'P') pDays++;
                 else if (r.status === 'HD') hdDays++;
                 else aDays++;
                 const base = r.status === 'P' ? emp.wage : (r.status === 'HD' ? emp.wage * 0.5 : 0);
-                const ot = ((r.otSeconds || 0) / 3600) * (emp.wage / 8) * (emp.otMult || 1);
+                const ot = ((r.otSeconds || 0) / 3600) * (emp.wage / paidHrs) * (emp.otMult || 1);
                 otSec += (r.otSeconds || 0);
                 totalEarn += (base + ot);
                 records.push({ date: d, status: r.status, inTime: r.inTime || '-', outTime: r.outTime || '-', otSeconds: r.otSeconds || 0, dayTotal: base + ot });
@@ -1613,13 +1686,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const dateStr = document.getElementById('attDateInput').value || Utils.todayISO();
             const dayLog = StorageModule.state.attendance[dateStr] || {};
             const emps = StorageModule.state.employees;
+            const shift = Utils.getShiftConfig();
+            const paidHrs = Utils.getShiftPaidHours();
             let pCount = 0, hdCount = 0, aCount = 0, totalWage = 0, totalOtSec = 0;
 
             document.getElementById('attTableBody').innerHTML = emps.map(emp => {
-                const rec = dayLog[emp.id] || { status: 'A', inTime: '09:00', outTime: '17:00', otSeconds: 0 };
-                if (rec.status === 'P') pCount++; else if (rec.status === 'HD') hdCount++; else aCount++;
+                const rec = dayLog[emp.id] || { status: 'Not Marked', inTime: shift.defaultIn, outTime: shift.defaultOut, otSeconds: 0 };
+                if (rec.status === 'P') pCount++; else if (rec.status === 'HD') hdCount++; else if (rec.status === 'A') aCount++;
                 const basePay = rec.status === 'P' ? emp.wage : (rec.status === 'HD' ? emp.wage * 0.5 : 0);
-                const otPay = (rec.otSeconds / 3600) * (emp.wage / 8) * (emp.otMult || 1);
+                const otPay = (rec.otSeconds / 3600) * (emp.wage / paidHrs) * (emp.otMult || 1);
                 const dayEarning = basePay + otPay;
                 totalWage += dayEarning; totalOtSec += (rec.otSeconds || 0);
                 const btnClass = (st, bg) => rec.status === st ? `${bg} text-white shadow-xs` : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
@@ -1627,13 +1702,14 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <tr class="hover:bg-slate-50/90">
                         <td class="p-3"><div class="font-black text-slate-900">${Utils.esc(emp.name)}</div><div class="text-[11px] text-slate-500 font-semibold">${Utils.esc(emp.id)} • ${Utils.esc(emp.role)}</div></td>
                         <td class="p-3 font-extrabold text-slate-700">${Utils.inr(emp.wage)}</td>
-                        <td class="p-3"><div class="inline-flex gap-1 bg-slate-100 p-1 rounded-xl">
+                        <td class="p-3"><div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
                             <button type="button" onclick="AttendanceModule.setStatus('${emp.id}','P')" class="px-2.5 py-1 rounded-lg font-black text-[11px] ${btnClass('P','bg-emerald-600')}">P</button>
                             <button type="button" onclick="AttendanceModule.setStatus('${emp.id}','HD')" class="px-2.5 py-1 rounded-lg font-black text-[11px] ${btnClass('HD','bg-amber-500')}">HD</button>
                             <button type="button" onclick="AttendanceModule.setStatus('${emp.id}','A')" class="px-2.5 py-1 rounded-lg font-black text-[11px] ${btnClass('A','bg-rose-600')}">A</button>
+                            ${rec.status === 'Not Marked' ? '<span class="px-1.5 text-[10px] font-bold text-slate-400">Unmarked</span>' : ''}
                         </div></td>
-                        <td class="p-3"><input type="time" value="${rec.inTime || '09:00'}" onchange="AttendanceModule.updateTime('${emp.id}', this.value, null)" class="px-2 py-1 rounded-lg border border-slate-300 font-bold"></td>
-                        <td class="p-3"><input type="time" value="${rec.outTime || '17:00'}" onchange="AttendanceModule.updateTime('${emp.id}', null, this.value)" class="px-2 py-1 rounded-lg border border-slate-300 font-bold"></td>
+                        <td class="p-3"><input type="time" value="${rec.inTime || shift.defaultIn}" onchange="AttendanceModule.updateTime('${emp.id}', this.value, null)" class="px-2 py-1 rounded-lg border border-slate-300 font-bold"></td>
+                        <td class="p-3"><input type="time" value="${rec.outTime || shift.defaultOut}" onchange="AttendanceModule.updateTime('${emp.id}', null, this.value)" class="px-2 py-1 rounded-lg border border-slate-300 font-bold"></td>
                         <td class="p-3 font-mono font-extrabold text-indigo-700">${Utils.secondsToHMS(rec.otSeconds)}</td>
                         <td class="p-3 text-right font-black text-slate-900">${Utils.inr(dayEarning)}</td>
                         <td class="p-3 text-center">
@@ -1654,18 +1730,21 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
         setStatus(empId, status) {
             const d = document.getElementById('attDateInput').value || Utils.todayISO();
+            const shift = Utils.getShiftConfig();
             if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
-            const prev = StorageModule.state.attendance[d][empId] || { inTime: '09:00', outTime: '17:00', otSeconds: 0 };
-            StorageModule.state.attendance[d][empId] = { ...prev, status };
+            const prev = StorageModule.state.attendance[d][empId] || { inTime: shift.defaultIn, outTime: shift.defaultOut, otSeconds: 0 };
+            StorageModule.state.attendance[d][empId] = { ...prev, status, otSeconds: Utils.calcOtSeconds(prev.inTime, prev.outTime) };
             StorageModule.save(true); this.render(); DashboardModule.render();
         },
         updateTime(empId, newIn, newOut) {
             const d = document.getElementById('attDateInput').value || Utils.todayISO();
+            const shift = Utils.getShiftConfig();
             if (!StorageModule.state.attendance[d]) StorageModule.state.attendance[d] = {};
-            const prev = StorageModule.state.attendance[d][empId] || { status: 'P', inTime: '09:00', outTime: '17:00', otSeconds: 0 };
+            const prev = StorageModule.state.attendance[d][empId] || { status: 'P', inTime: shift.defaultIn, outTime: shift.defaultOut, otSeconds: 0 };
             const inTime = newIn !== null ? newIn : prev.inTime;
             const outTime = newOut !== null ? newOut : prev.outTime;
-            StorageModule.state.attendance[d][empId] = { ...prev, status: prev.status === 'A' ? 'P' : prev.status, inTime, outTime, otSeconds: Utils.calcOtSeconds(inTime, outTime) };
+            const nextStatus = (prev.status === 'A' || prev.status === 'Not Marked') ? 'P' : prev.status;
+            StorageModule.state.attendance[d][empId] = { ...prev, status: nextStatus, inTime, outTime, otSeconds: Utils.calcOtSeconds(inTime, outTime) };
             StorageModule.save(true); this.render(); DashboardModule.render();
         }
     };
@@ -1851,6 +1930,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         },
         calcMonthlyForEmployee(emp, monthISO) {
             let pDays = 0, hdDays = 0, otSec = 0;
+            const paidHrs = Utils.getShiftPaidHours();
             Object.entries(StorageModule.state.attendance).forEach(([dateKey, dayMap]) => {
                 if (dateKey.startsWith(monthISO) && dayMap[emp.id]) {
                     const r = dayMap[emp.id];
@@ -1859,7 +1939,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 }
             });
             const baseWage = (pDays * emp.wage) + (hdDays * emp.wage * 0.5);
-            const otWage = (otSec / 3600) * (emp.wage / 8) * (emp.otMult || 1);
+            const otWage = (otSec / 3600) * (emp.wage / paidHrs) * (emp.otMult || 1);
             let deductions = 0, bonuses = 0;
             StorageModule.state.advances.forEach(a => {
                 if (a.empId === emp.id && a.date.startsWith(monthISO)) {
@@ -2273,6 +2353,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
 
     /* ==================== 10. EXPENSES MODULE ==================== */
     const ExpensesModule = {
+        tempBillImage: '',
         init() {
             const today = Utils.todayISO();
             document.getElementById('expDate').value = today;
@@ -2280,14 +2361,31 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             document.getElementById('expFilterTo').value = today;
             ['expFilterFrom', 'expFilterTo', 'expFilterCat', 'expSearchInput'].forEach(id => document.getElementById(id).addEventListener('input', () => this.render()));
             document.getElementById('btnPrintExpenseReport').addEventListener('click', () => PrintModule.printExpenseStatement(document.getElementById('expFilterFrom').value, document.getElementById('expFilterTo').value));
+
+            document.getElementById('expBillFile').addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    this.tempBillImage = await Utils.readImageFile(file, 900);
+                    document.getElementById('expBillLabel').textContent = '✅ Bill Attached';
+                    Utils.toast('Bill photo attached! Click Save to store securely.');
+                } catch (err) {
+                    Utils.toast('Unable to read bill photo', true);
+                }
+            });
+
             document.getElementById('expenseForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const editId = document.getElementById('expEditId').value;
+                const existing = editId ? StorageModule.state.expenses.find(x => x.id === editId) : null;
                 const payload = {
                     id: editId || `EXP-${String((StorageModule.state.counters.expense || 0) + 1).padStart(3, '0')}`,
                     date: document.getElementById('expDate').value || today,
-                    category: document.getElementById('expCategory').value, title: document.getElementById('expTitle').value.trim(),
-                    vendor: document.getElementById('expVendor').value.trim(), mode: document.getElementById('expMode').value,
+                    category: document.getElementById('expCategory').value,
+                    title: document.getElementById('expTitle').value.trim(),
+                    vendor: document.getElementById('expVendor').value.trim(),
+                    mode: document.getElementById('expMode').value,
+                    billImage: this.tempBillImage || (existing ? existing.billImage || '' : ''),
                     amount: Number(document.getElementById('expAmount').value) || 0
                 };
                 if (!payload.title || payload.amount <= 0) return;
@@ -2298,16 +2396,45 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     StorageModule.state.expenses.unshift(payload);
                     StorageModule.state.counters.expense = (StorageModule.state.counters.expense || 0) + 1;
                 }
-                StorageModule.save(true); document.getElementById('expenseForm').reset(); document.getElementById('expEditId').value = ''; document.getElementById('expDate').value = today;
-                this.render(); DashboardModule.render(); Utils.toast('Expense saved!');
+                StorageModule.save(true);
+                document.getElementById('expenseForm').reset();
+                document.getElementById('expEditId').value = '';
+                document.getElementById('expDate').value = today;
+                this.tempBillImage = '';
+                document.getElementById('expBillLabel').textContent = '📎 Upload Bill';
+                this.render(); DashboardModule.render(); Utils.toast('Expense & bill saved securely!');
             });
+        },
+        viewBill(id) {
+            const ex = StorageModule.state.expenses.find(x => x.id === id);
+            if (!ex || !ex.billImage) return Utils.toast('Is entry ke saath koi bill upload nahi hai.', true);
+            const html = `
+                <div class="a4-paper-base" style="padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;">
+                    <div style="width:100%;border-bottom:2px solid #881337;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;">
+                        <div>
+                            <div style="font-size:15px;font-weight:900;color:#881337;">EXPENSE BILL / VOUCHER PROOF (${Utils.esc(ex.id)})</div>
+                            <div style="font-size:11px;color:#334155;"><b>${Utils.esc(ex.title)}</b> • Vendor: ${Utils.esc(ex.vendor || '-')}</div>
+                        </div>
+                        <div style="text-align:right;font-size:11px;">
+                            <div>Date: <b>${Utils.formatDateIN(ex.date)}</b></div>
+                            <div>Amount: <b style="color:#881337;font-size:13px;">${Utils.inr(ex.amount)}</b> (${Utils.esc(ex.mode)})</div>
+                        </div>
+                    </div>
+                    <img src="${ex.billImage}" style="max-width:100%;max-height:235mm;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;">
+                    <div style="width:100%;text-align:center;font-size:10px;color:#64748b;margin-top:10px;">Stored Securely in Hindustan Fabrication ERP</div>
+                </div>
+            `;
+            PrintModule.openPreview(`Bill Receipt - ${ex.title} (${ex.id})`, html);
         },
         editExpense(id) {
             const ex = StorageModule.state.expenses.find(x => x.id === id); if (!ex) return;
             document.getElementById('expEditId').value = ex.id; document.getElementById('expDate').value = ex.date;
             document.getElementById('expCategory').value = ex.category; document.getElementById('expTitle').value = ex.title;
             document.getElementById('expVendor').value = ex.vendor || ''; document.getElementById('expMode').value = ex.mode || 'Cash';
-            document.getElementById('expAmount').value = ex.amount; window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.getElementById('expAmount').value = ex.amount;
+            this.tempBillImage = ex.billImage || '';
+            document.getElementById('expBillLabel').textContent = ex.billImage ? '✅ Bill Saved (Change)' : '📎 Upload Bill';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         },
         deleteExpense(id) {
             Utils.confirm('Delete Expense?', 'Remove this expense entry?', () => {
@@ -2334,8 +2461,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 <td class="p-2.5"><span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-900 font-extrabold text-[11px]">${Utils.esc(ex.category)}</span></td>
                 <td class="p-2.5"><div class="font-black text-slate-900">${Utils.esc(ex.title)}</div><div class="text-[11px] text-slate-500">${Utils.esc(ex.vendor || '-')}</div></td>
                 <td class="p-2.5 font-bold">${Utils.esc(ex.mode)}</td>
+                <td class="p-2.5 text-center">${ex.billImage ? `<button type="button" onclick="ExpensesModule.viewBill('${ex.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[11px]">🧾 View Bill</button>` : `<span class="text-[10px] text-slate-400">No Bill</span>`}</td>
                 <td class="p-2.5 text-right font-black text-rose-700">${Utils.inr(ex.amount)}</td>
-                <td class="p-2.5 text-center"><button type="button" onclick="ExpensesModule.editExpense('${ex.id}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-900 font-extrabold text-[11px]">✎</button> <button type="button" onclick="ExpensesModule.deleteExpense('${ex.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-extrabold text-[11px]">🗑</button></td></tr>`).join('') || `<tr><td colspan="6" class="p-6 text-center text-slate-400 font-bold">No expense records.</td></tr>`;
+                <td class="p-2.5 text-center"><button type="button" onclick="ExpensesModule.editExpense('${ex.id}')" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-900 font-extrabold text-[11px]">✎</button> <button type="button" onclick="ExpensesModule.deleteExpense('${ex.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-extrabold text-[11px]">🗑</button></td></tr>`).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">No expense records.</td></tr>`;
         }
     };
 
@@ -2356,18 +2484,18 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const visKey = { quotation: 'showQuote', invoice: 'showInvoice', expense: 'showExpense', report: 'showReport', slip: 'showSlip' }[docType] || 'showReport';
             const posCss = { center: 'inset:0;display:flex;align-items:center;justify-content:center;', 'top-left': 'top:95px;left:42px;', 'top-right': 'top:95px;right:42px;', 'bottom-left': 'bottom:95px;left:42px;', 'bottom-right': 'bottom:95px;right:42px;' };
             return list.filter(w => w.enabled && w[visKey] !== false).map(w => {
-                const rot = Number(w.rotate) || 0, op = Number(w.opacity) || 0.08, sz = Number(w.size) || 48;
+                const rot = Number(w.rotate) || 0, op = Math.min(0.25, Number(w.opacity) || 0.08), sz = Number(w.size) || 48;
                 if (w.position === 'tiled') {
                     const inner = w.type === 'image' && w.image
                         ? `<img src="${w.image}" style="width:${sz * 1.8}px;transform:rotate(${rot}deg);opacity:${op};object-fit:contain;">`
                         : `<span style="font-size:${Math.max(12, sz * 0.45)}px;font-weight:900;color:${w.color || '#0f172a'};opacity:${op};transform:rotate(${rot}deg);display:inline-block;white-space:nowrap;">${Utils.esc(w.text || '')}</span>`;
-                    return `<div style="position:absolute;inset:60px 24px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);pointer-events:none;z-index:2;overflow:hidden;">${Array.from({ length: 12 }).map(() => `<div style="display:flex;align-items:center;justify-content:center;">${inner}</div>`).join('')}</div>`;
+                    return `<div style="position:absolute;inset:60px 24px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);pointer-events:none;z-index:0;overflow:hidden;">${Array.from({ length: 12 }).map(() => `<div style="display:flex;align-items:center;justify-content:center;">${inner}</div>`).join('')}</div>`;
                 }
                 const p = posCss[w.position] || posCss.center;
                 if (w.type === 'image' && w.image) {
-                    return `<div style="position:absolute;${p}pointer-events:none;z-index:2;overflow:hidden;"><img src="${w.image}" style="width:${sz * 3.2}px;max-width:75%;transform:rotate(${rot}deg);opacity:${op};object-fit:contain;"></div>`;
+                    return `<div style="position:absolute;${p}pointer-events:none;z-index:0;overflow:hidden;"><img src="${w.image}" style="width:${sz * 3.2}px;max-width:75%;transform:rotate(${rot}deg);opacity:${op};object-fit:contain;"></div>`;
                 }
-                return `<div style="position:absolute;${p}pointer-events:none;z-index:2;overflow:hidden;"><div style="transform:rotate(${rot}deg);font-size:${sz}px;font-weight:900;letter-spacing:4px;color:${w.color || '#0f172a'};opacity:${op};white-space:nowrap;text-transform:uppercase;">${Utils.esc(w.text || '')}</div></div>`;
+                return `<div style="position:absolute;${p}pointer-events:none;z-index:0;overflow:hidden;"><div style="transform:rotate(${rot}deg);font-size:${sz}px;font-weight:900;letter-spacing:4px;color:${w.color || '#0f172a'};opacity:${op};white-space:nowrap;text-transform:uppercase;">${Utils.esc(w.text || '')}</div></div>`;
             }).join('');
         },
         signatureBlockHTML(docType, label) {
@@ -2386,14 +2514,14 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             if (theme.shape === 'architectural') {
                 decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><polygon points="0,0 794,0 794,95 0,48" fill="${theme.primary}"/><polygon points="0,48 794,95 794,112 0,60" fill="${theme.accent}"/><rect x="18" y="18" width="758" height="1087" rx="14" fill="none" stroke="${theme.primary}" stroke-width="2" opacity="0.35"/><polygon points="0,1075 794,1035 794,1123 0,1123" fill="${theme.primary}"/><polygon points="0,1065 794,1025 794,1035 0,1075" fill="${theme.accent}"/></svg>`;
             } else if (theme.shape === 'royal-corner') {
-                decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><rect x="0" y="0" width="794" height="1123" fill="#fffdf7"/><rect x="16" y="16" width="762" height="1091" fill="none" stroke="${theme.primary}" stroke-width="3"/><rect x="23" y="23" width="748" height="1077" fill="none" stroke="${theme.accent}" stroke-width="1.5"/><polygon points="16,16 140,16 16,140" fill="${theme.primary}"/><polygon points="778,16 654,16 778,140" fill="${theme.accent}"/><polygon points="16,1107 140,1107 16,983" fill="${theme.accent}"/><polygon points="778,1107 654,1107 778,983" fill="${theme.primary}"/></svg>`;
+                decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><rect x="16" y="16" width="762" height="1091" fill="none" stroke="${theme.primary}" stroke-width="3"/><rect x="23" y="23" width="748" height="1077" fill="none" stroke="${theme.accent}" stroke-width="1.5"/><polygon points="16,16 140,16 16,140" fill="${theme.primary}"/><polygon points="778,16 654,16 778,140" fill="${theme.accent}"/><polygon points="16,1107 140,1107 16,983" fill="${theme.accent}"/><polygon points="778,1107 654,1107 778,983" fill="${theme.primary}"/></svg>`;
             } else if (theme.shape === 'ledger-diagonal') {
                 decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><path d="M0,0 L794,0 L794,85 L0,85 Z" fill="${theme.primary}"/><rect x="0" y="85" width="794" height="8" fill="${theme.accent}"/><rect x="20" y="20" width="754" height="1083" rx="8" fill="none" stroke="${theme.primary}" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.45"/><rect x="0" y="1095" width="794" height="28" fill="${theme.primary}"/></svg>`;
             } else {
                 decorSVG = `<svg viewBox="0 0 794 1123" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"><defs><linearGradient id="cwTop-${qrId}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f97316"/><stop offset="22%" stop-color="#f59e0b"/><stop offset="42%" stop-color="#22c55e"/><stop offset="65%" stop-color="${theme.primary}"/><stop offset="100%" stop-color="#0052cc"/></linearGradient><linearGradient id="cwBot-${qrId}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0052cc"/><stop offset="35%" stop-color="${theme.primary}"/><stop offset="58%" stop-color="#22c55e"/><stop offset="78%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#f97316"/></linearGradient></defs><path d="M 0,0 L 794,0 L 794,58 Q 380,-20 0,52 Z" fill="url(#cwTop-${qrId})"/><path d="M 0,1123 L 794,1123 L 794,1068 Q 414,1146 0,1062 Z" fill="url(#cwBot-${qrId})"/></svg>`;
             }
             const isDark = theme.shape === 'architectural' || theme.shape === 'ledger-diagonal';
-            return `<div class="a4-paper-base">${decorSVG}${this.watermarkHTML(docType)}<div class="a4-layer-content"><div>
+            return `<div class="a4-paper-base" style="background:${theme.shape === 'royal-corner' ? '#fffdf7' : '#ffffff'};">${decorSVG}${this.watermarkHTML(docType)}<div class="a4-layer-content"><div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:${theme.shape === 'curved-wave' ? '16px' : '4px'};">
                     <div style="display:flex;align-items:center;gap:12px;">${biz.logo ? `<img src="${biz.logo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover;background:#fff;border:2px solid ${theme.accent};">` : ''}<div>
                         <div style="font-size:21px;font-weight:900;color:${isDark ? '#fff' : '#0f172a'};">${Utils.esc(biz.name)}</div>
@@ -2981,12 +3109,12 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         }
     };
 
-    /* ==================== 15. AUTH MODULE ==================== */
+    /* ==================== 15. AUTH MODULE (STRICT SESSION-ONLY LOGIN) ==================== */
     const AuthModule = {
-        TOKEN_KEY: 'HF_FASTAPI_TOKEN_V1',
+        TOKEN_KEY: 'HF_FASTAPI_SESSION_ONLY_V2',
         appInitialized: false,
         getToken() {
-            return sessionStorage.getItem(this.TOKEN_KEY) || localStorage.getItem(this.TOKEN_KEY) || '';
+            return sessionStorage.getItem(this.TOKEN_KEY) || '';
         },
         async unlockApp() {
             try {
@@ -3001,7 +3129,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 document.getElementById('appShell').classList.remove('hidden');
             } catch (err) {
                 sessionStorage.removeItem(this.TOKEN_KEY);
-                localStorage.removeItem(this.TOKEN_KEY);
                 document.getElementById('appShell').classList.add('hidden');
                 document.getElementById('loginOverlay').classList.remove('hidden');
             }
@@ -3012,13 +3139,16 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 try { await fetch('/api/logout', { method: 'POST', headers: { Authorization: `Bearer ${tok}` } }); } catch (e) {}
             }
             sessionStorage.removeItem(this.TOKEN_KEY);
-            localStorage.removeItem(this.TOKEN_KEY);
+            localStorage.removeItem('HF_FASTAPI_TOKEN_V1');
             document.getElementById('appShell').classList.add('hidden');
             document.getElementById('loginOverlay').classList.remove('hidden');
             document.getElementById('loginPassword').value = '';
             Utils.toast('Logged out & portal locked!');
         },
         init() {
+            // Clear any old persistent login token from previous version
+            localStorage.removeItem('HF_FASTAPI_TOKEN_V1');
+
             const form = document.getElementById('loginForm');
             const pwdInput = document.getElementById('loginPassword');
             const toggleBtn = document.getElementById('btnToggleLoginPwd');
@@ -3038,7 +3168,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 e.preventDefault();
                 const uid = document.getElementById('loginUserId').value.trim();
                 const pass = pwdInput.value.trim();
-                const remember = document.getElementById('loginRememberCheck').checked;
                 try {
                     const res = await fetch('/api/login', {
                         method: 'POST',
@@ -3049,7 +3178,6 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     const data = await res.json();
                     errBox.classList.add('hidden');
                     sessionStorage.setItem(this.TOKEN_KEY, data.token);
-                    if (remember) localStorage.setItem(this.TOKEN_KEY, data.token);
                     await this.unlockApp();
                     Utils.toast('Welcome! ERP Connected & Auto-Save Active.');
                 } catch (err) {
