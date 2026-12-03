@@ -98,6 +98,7 @@ def clean_erp_state() -> Dict[str, Any]:
                 "reports": True, "business": True, "quotations": True, "invoices": True,
                 "expenses": True, "settings": True
             },
+            "customModules": [],
             "shiftConfig": {
                 "defaultIn": "09:00",
                 "defaultOut": "18:30",
@@ -485,6 +486,9 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                         <div id="liveClockTime" class="text-sm font-black tracking-wider text-amber-400 font-mono">00:00:00 AM</div>
                         <div id="liveClockDate" class="text-[10px] font-semibold text-sky-200">Loading Date...</div>
                     </div>
+                    <button type="button" id="btnForceCloudSync" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition" title="Sync Mobile & Desktop Data Now">
+                        🔄 Sync Now
+                    </button>
                     <button type="button" id="btnQuickDashboard" class="px-3 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 hover:opacity-95 text-white text-xs font-extrabold shadow-xs transition">
                         🏠 Dashboard
                     </button>
@@ -1072,28 +1076,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                             <div>
-                                <h3 class="text-sm font-black text-slate-900">💧 Multi-Layer Watermark Studio (Text & Image Upload)</h3>
+                                <h3 class="text-sm font-black text-slate-900">🧩 Custom Module & Code Studio (Naya Module Code Daal Kar Working Banayein & Sync Karein)</h3>
+                                <p class="text-[11px] font-medium text-slate-500">Koi bhi naya HTML/JS module code paste karein — ye navigation bar mein live tab ban jayega aur ERP data (`HF_ERP.getState()`, `HF_ERP.saveState()`) ke saath aapas mein sync rahega</p>
                             </div>
-                            <div class="flex flex-wrap gap-1.5">
-                                <button type="button" id="btnAddTextWatermark" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-extrabold">+ Add Text Watermark</button>
-                                <label class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold cursor-pointer">📤 Upload Image Watermark<input type="file" id="addImgWatermarkFile" accept="image/*" class="hidden"></label>
-                                <button type="button" id="btnSaveWatermark" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">💾 Save Watermarks</button>
-                            </div>
+                            <button type="button" id="btnAddCustomModule" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-700 to-blue-800 hover:opacity-95 text-white font-extrabold">+ Add New Custom Module</button>
                         </div>
-                        <div id="multiWatermarksList" class="space-y-3"></div>
-                    </div>
-
-                    <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                            <div><h3 class="text-sm font-black text-slate-900">🎛️ Master Module Studio</h3></div>
-                            <button type="button" id="btnSaveModuleStudio" class="px-4 py-2 rounded-xl bg-blue-900 text-white font-extrabold">💾 Apply Layout</button>
+                        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-[11px] text-indigo-950 font-semibold">
+                            🔗 <b>Live ERP Sync API:</b> Apne custom code mein aap <code>HF_ERP.getState()</code> se sabhi Employees, Attendance, Quotations, Invoices, Expenses padh sakte hain aur <code>HF_ERP.saveState()</code> se seedha cloud/server par save kar sakte hain!
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                            <div><label class="block font-extrabold text-slate-700 mb-1">Tab Button Shape</label><select id="modTabShapeSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="rounded">Rounded Card</option><option value="pill">Full Pill</option><option value="square">Sharp Box</option><option value="underline">Underline Tab</option></select></div>
-                            <div><label class="block font-extrabold text-slate-700 mb-1">Navigation Alignment</label><select id="modNavAlignSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="justify-start">Left Aligned</option><option value="justify-center">Center Aligned</option><option value="justify-end">Right Aligned</option><option value="justify-between">Full Stretch</option></select></div>
-                            <div><label class="block font-extrabold text-slate-700 mb-1">Divider Line Position</label><select id="modLineStyleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="bottom-thin">Bottom Thin Line</option><option value="bottom-thick">Bottom Thick Blue Accent</option><option value="top-bottom">Top + Bottom Double Line</option><option value="dashed">Bottom Dashed Line</option><option value="none">No Divider Line</option></select></div>
-                        </div>
-                        <div id="moduleStudioList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+                        <div id="customModulesBuilderList" class="space-y-3"></div>
                     </div>
 
                     <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 lg:col-span-2">
@@ -1106,6 +1097,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                             <input type="text" id="maintMsgInput" placeholder="Maintenance notice message..." class="w-full px-3 py-1.5 rounded-xl border border-slate-300 font-semibold">
                         </div>
                         <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+                            <button type="button" id="btnRecoverLegacyData" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white font-extrabold">🔄 Recover Old Browser Data</button>
                             <button type="button" id="btnRecalcAllOt" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-extrabold">🔄 Recalculate All OT</button>
                             <button type="button" id="btnFactoryReset" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-extrabold">⚠️ Clear All Data (Fresh Start)</button>
                         </div>
@@ -1187,98 +1179,98 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                             <div class="text-[11px] text-slate-600 font-semibold">Printed on Smart QR ID Card</div>
                         </div>
                     </div>
-                    <div class="flex gap-2">
-                        <div>
-                            <label class="block font-extrabold text-slate-700 mb-1">Employee ID *</label>
-                            <input type="text" id="empCustomIdInput" required class="w-32 px-3 py-1.5 rounded-xl border border-blue-300 font-mono font-black bg-white uppercase">
-                        </div>
-                        <div>
-                            <label class="block font-extrabold text-slate-700 mb-1">Status</label>
-                            <select id="empStatusInput" class="px-3 py-1.5 rounded-xl border border-slate-300 font-extrabold bg-white"><option value="Active">🟢 Active</option><option value="On Leave">🟡 On Leave</option><option value="Inactive">🔴 Inactive</option></select>
-                        </div>
-                    </div>
-                </div>
-                <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
-                    <div class="font-black text-blue-950 uppercase text-[11px]">1. Personal & Emergency Contact</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Full Name *</label><input type="text" id="empNameInput" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Father's Name</label><input type="text" id="empFatherInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Date of Birth</label><input type="date" id="empDobInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Gender</label><select id="empGenderInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Mobile No. *</label><input type="text" id="empMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Alternate Mobile</label><input type="text" id="empAltMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Blood Group</label><input type="text" id="empBloodInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Emergency Name</label><input type="text" id="empEmergNameInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Emergency Phone</label><input type="text" id="empEmergMobileInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                    </div>
-                </div>
-                <div class="bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5">
-                    <div class="font-black text-emerald-950 uppercase text-[11px]">2. Trade, Site & Wage</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Trade / Role *</label><input type="text" id="empRoleInput" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Department / Site</label><input type="text" id="empDeptInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Date of Joining</label><input type="date" id="empJoinDateInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Daily Wage (₹) *</label><input type="number" id="empWageInput" required min="100" value="700" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-extrabold text-emerald-700 bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">OT Multiplier</label><select id="empOtMultInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"><option value="1">1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">UAN / PF / ESIC</label><input type="text" id="empPfInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                    </div>
-                </div>
-                <div class="bg-amber-50/60 p-3.5 rounded-2xl border border-amber-200 space-y-2.5">
-                    <div class="font-black text-amber-950 uppercase text-[11px]">3. KYC IDs, Address & Bank</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Aadhaar No.</label><input type="text" id="empAadhaarInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">PAN No.</label><input type="text" id="empPanInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">UPI ID</label><input type="text" id="empUpiInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Bank Name</label><input type="text" id="empBankNameInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">Account Number</label><input type="text" id="empBankAcInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white"></div>
-                        <div><label class="block font-extrabold text-slate-700 mb-1">IFSC Code</label><input type="text" id="empIfscInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase bg-white"></div>
-                        <div class="sm:col-span-3"><label class="block font-extrabold text-slate-700 mb-1">Full Address</label><input type="text" id="empAddressInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></div>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" id="btnCancelEmpModal" class="px-4 py-2.5 rounded-xl bg-slate-100 font-extrabold">Cancel</button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-800 text-white font-black shadow-sm">💾 Save Worker KYC</button>
-                </div>
-            </form>
-        </div>
-    </div>
+        mergeRecordsById(serverArr = [], localArr = []) {
+            const map = new Map();
+            (Array.isArray(localArr) ? localArr : []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+            (Array.isArray(serverArr) ? serverArr : []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+            return Array.from(map.values());
+        },
 
-    <!-- MODAL: A4 PRINT STUDIO -->
-    <div id="printPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex flex-col">
-        <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 no-print">
-            <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-xs font-black">A4 PRINT STUDIO</span>
-                <h3 id="printPreviewTitle" class="text-sm font-extrabold">Document Preview</h3>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btnModalDirectPrint" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black">🖨️ Print / Save PDF</button>
-                <button type="button" id="btnModalPopupPrint" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs font-black">↗ Open Clean Print Window</button>
-                <button type="button" id="btnClosePrintModal" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">✕ Close</button>
-            </div>
-        </div>
-        <div id="printModalBody" class="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-700/90"></div>
-    </div>
+        mergeAttendanceMaps(serverAtt = {}, localAtt = {}) {
+            const merged = { ...(localAtt || {}) };
+            Object.entries(serverAtt || {}).forEach(([dt, dayObj]) => {
+                merged[dt] = { ...(merged[dt] || {}), ...(dayObj || {}) };
+            });
+            return merged;
+        },
 
-    <!-- MODAL: CONFIRMATION -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-5 shadow-2xl space-y-4 text-xs">
-            <h3 id="confirmModalTitle" class="text-base font-black text-slate-900">Confirm Action</h3>
-            <p id="confirmModalMsg" class="text-slate-600 font-medium leading-relaxed"></p>
-            <div class="flex justify-end gap-2">
-                <button type="button" id="btnConfirmCancel" class="px-4 py-2 rounded-xl bg-slate-100 font-extrabold">Cancel</button>
-                <button type="button" id="btnConfirmOk" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-extrabold">Yes, Proceed</button>
-            </div>
-        </div>
-    </div>
+        mergeStateSafely(baseDef, incoming) {
+            const merged = {
+                ...baseDef,
+                ...incoming,
+                business: { ...baseDef.business, ...(incoming.business || {}) },
+                counters: { ...baseDef.counters, ...(incoming.counters || {}) },
+                settings: {
+                    ...baseDef.settings,
+                    ...(incoming.settings || {}),
+                    permissions: { ...baseDef.settings.permissions, ...(incoming.settings?.permissions || {}) },
+                    shiftConfig: { ...baseDef.settings.shiftConfig, ...(incoming.settings?.shiftConfig || {}) },
+                    moduleLayout: {
+                        ...baseDef.settings.moduleLayout,
+                        ...(incoming.settings?.moduleLayout || {}),
+                        labels: { ...baseDef.settings.moduleLayout.labels, ...(incoming.settings?.moduleLayout?.labels || {}) }
+                    },
+                    customModules: Array.isArray(incoming.settings?.customModules) ? incoming.settings.customModules : []
+                }
+            };
+            return merged;
+        },
 
-    <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden max-w-xs bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 text-xs font-bold"></div>
-    <div id="print-stage" class="hidden"></div>
+        async loadFromServer(silent = false) {
+            const res = await fetch(`/api/state?t=${Date.now()}`, {
+                headers: this.authHeaders(),
+                cache: "no-store"
+            });
+            if (!res.ok) throw new Error("Failed to load state from server");
+            const data = await res.json();
+            const serverState = data.state;
 
-    <script>
-    /* ==================== 1. UTILITIES ==================== */
-    const Utils = {
-        esc(str) {
-            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const badgeMode = document.getElementById('dbModeBadge');
+            if (badgeMode && data.db_mode) {
+                badgeMode.textContent = data.db_mode === "PostgreSQL Cloud" ? "☁️ CLOUD SYNCED" : "⚠️ LOCAL SQLITE";
+            }
+
+            const mirrorState = this.findBestBrowserBackup();
+
+            // If server restarted blank on free tier, automatically restore & merge from this device's cache
+            if (!this.hasRealRecords(serverState) && this.hasRealRecords(mirrorState)) {
+                this.state = this.mergeStateSafely(serverState, mirrorState);
+                await this.save(true);
+                if (!silent) Utils.toast('✅ Purana data server par restore & sync ho gaya!');
+            } else {
+                // Server is the Single Source of Truth across Mobile & Desktop
+                this.state = this.mergeStateSafely(serverState, serverState);
+                try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
+            }
+            if (!this.state.counters) {
+                this.state.counters = { emp: this.state.employees.length, quote: this.state.quotations.length, invoice: this.state.invoices.length, expense: this.state.expenses.length, advance: this.state.advances.length, doc: 0 };
+            }
+        },
+
+        async save(immediate = false) {
+            try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
+            const badge = document.getElementById('dbSyncBadge');
+            if (badge) { badge.textContent = "↻ Syncing..."; badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold"; }
+
+            const doPush = async () => {
+                try {
+                    const res = await fetch("/api/state", {
+                        method: "PUT",
+                        headers: this.authHeaders(),
+                        body: JSON.stringify({ state: this.state })
+                    });
+                    if (res.ok && badge) {
+                        badge.textContent = "● Synced All Devices";
+                        badge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold";
+                    }
+                } catch (e) {
+                    if (badge) { badge.textContent = "⚠ Offline Local"; badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[10px] font-extrabold"; }
+                }
+            };
+
+            clearTimeout(this._saveTimer);
+            if (immediate) await doPush();
+            else this._saveTimer = setTimeout(doPush, 120);
         },
         uid(prefix = 'ID') {
             return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
@@ -1371,6 +1363,7 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
     /* ==================== 2. DUAL-PERSISTENT STORAGE (SERVER + BROWSER BACKUP) ==================== */
     const StorageModule = {
         LOCAL_MIRROR_KEY: 'HF_ERP_PERSISTENT_MIRROR_V6',
+        LEGACY_KEYS: ['HF_ERP_PERSISTENT_MIRROR_V6', 'HF_PRO_SUITE_V5', 'HF_PRO_SUITE_V4', 'HF_ERP_STATE'],
         state: null,
         _saveTimer: null,
 
@@ -1385,7 +1378,53 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                    (st.quotations && st.quotations.length > 0) ||
                    (st.invoices && st.invoices.length > 0) ||
                    (st.expenses && st.expenses.length > 0) ||
-                   (st.attendance && Object.keys(st.attendance).length > 0);
+                   (st.attendance && Object.keys(st.attendance).length > 0) ||
+                   (st.settings?.customModules && st.settings.customModules.length > 0);
+        },
+
+        findBestBrowserBackup() {
+            let best = null;
+            let bestScore = 0;
+            for (const key of this.LEGACY_KEYS) {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) continue;
+                    const parsed = JSON.parse(raw);
+                    const score = (parsed.employees?.length || 0) * 10 +
+                                  (parsed.quotations?.length || 0) * 5 +
+                                  (parsed.invoices?.length || 0) * 5 +
+                                  (parsed.expenses?.length || 0) * 3 +
+                                  Object.keys(parsed.attendance || {}).length * 4 +
+                                  (parsed.settings?.customModules?.length || 0) * 5;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = parsed;
+                    }
+                } catch (e) {}
+            }
+            return best;
+        },
+
+        mergeStateSafely(baseDef, incoming) {
+            const merged = {
+                ...baseDef,
+                ...incoming,
+                business: { ...baseDef.business, ...(incoming.business || {}) },
+                counters: { ...baseDef.counters, ...(incoming.counters || {}) },
+                settings: {
+                    ...baseDef.settings,
+                    ...(incoming.settings || {}),
+                    permissions: { ...baseDef.settings.permissions, ...(incoming.settings?.permissions || {}) },
+                    shiftConfig: { ...baseDef.settings.shiftConfig, ...(incoming.settings?.shiftConfig || {}) },
+                    moduleLayout: {
+                        ...baseDef.settings.moduleLayout,
+                        ...(incoming.settings?.moduleLayout || {}),
+                        labels: { ...baseDef.settings.moduleLayout.labels, ...(incoming.settings?.moduleLayout?.labels || {}) }
+                    },
+                    customModules: Array.isArray(incoming.settings?.customModules) ? incoming.settings.customModules : []
+                }
+            };
+            return merged;
         },
 
         async loadFromServer() {
@@ -1397,19 +1436,15 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             const badgeMode = document.getElementById('dbModeBadge');
             if (badgeMode && data.db_mode) badgeMode.textContent = data.db_mode;
 
-            let mirrorState = null;
-            try {
-                const raw = localStorage.getItem(this.LOCAL_MIRROR_KEY);
-                if (raw) mirrorState = JSON.parse(raw);
-            } catch (e) {}
+            const mirrorState = this.findBestBrowserBackup();
 
-            // If server spun down on free tier and lost local sqlite, restore user's real records from mirror automatically!
+            // Automatically recover old data from browser if server database is empty after deploy/restart
             if (!this.hasRealRecords(serverState) && this.hasRealRecords(mirrorState)) {
-                this.state = mirrorState;
+                this.state = this.mergeStateSafely(serverState, mirrorState);
                 this.save(true);
-                Utils.toast('Your saved records were auto-restored!');
+                Utils.toast('✅ Purana data automatically recover & server par sync ho gaya!');
             } else {
-                this.state = serverState;
+                this.state = this.mergeStateSafely(serverState, serverState);
                 try { localStorage.setItem(this.LOCAL_MIRROR_KEY, JSON.stringify(this.state)); } catch (e) {}
             }
             if (!this.state.counters) {
@@ -2808,7 +2843,40 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         init() {
             this.generate105Wallpapers();
             this.renderDocThemesForm(); this.renderSignatureAndWatermarkForm(); this.renderModuleStudioForm();
+            this.renderCustomModulesBuilder();
             this.renderPermissionsAndMaintForm(); this.renderWallpaperGallery(); this.renderGstEmailForm();
+
+            document.getElementById('btnAddCustomModule').addEventListener('click', () => {
+                if (!Array.isArray(StorageModule.state.settings.customModules)) StorageModule.state.settings.customModules = [];
+                const modId = `cmod_${Date.now().toString(36)}`;
+                StorageModule.state.settings.customModules.push({
+                    id: modId,
+                    enabled: true,
+                    icon: '🧩',
+                    name: `Custom Module ${StorageModule.state.settings.customModules.length + 1}`,
+                    htmlCode: `<div class="bg-white/95 rounded-2xl border border-indigo-200 p-5 shadow-xs space-y-3 text-xs">\n  <h2 class="text-lg font-black text-indigo-950">🧩 Custom Synced Module</h2>\n  <p class="text-slate-600">Total Workers: <b id="cmEmpCount">0</b> | Total Invoices: <b id="cmInvCount">0</b></p>\n  <button type="button" onclick="HF_ERP.toast('Synced with ERP!')" class="px-4 py-2 rounded-xl bg-indigo-700 text-white font-extrabold">Test Live Sync</button>\n</div>`,
+                    jsCode: `const st = HF_ERP.getState();\nconst eEl = root.querySelector('#cmEmpCount');\nconst iEl = root.querySelector('#cmInvCount');\nif(eEl) eEl.textContent = st.employees.length;\nif(iEl) iEl.textContent = st.invoices.length;`
+                });
+                StorageModule.save(true);
+                this.renderCustomModulesBuilder();
+                App.renderCustomModulesViews();
+                App.renderNav();
+                DashboardModule.render();
+                Utils.toast('Naya Custom Module add ho gaya! Code edit karke Save karein.');
+            });
+
+            document.getElementById('btnRecoverLegacyData').addEventListener('click', () => {
+                const found = StorageModule.findBestBrowserBackup();
+                if (!found || !StorageModule.hasRealRecords(found)) {
+                    return Utils.toast('Browser mein koi purana backup nahi mila. 5. Business se .json file restore karein.', true);
+                }
+                StorageModule.state = StorageModule.mergeStateSafely(StorageModule.state, found);
+                StorageModule.save(true);
+                App.refreshAll();
+                BusinessModule.populateForm();
+                BusinessModule.renderHeader();
+                Utils.toast('✅ Purana data successfully recover ho gaya!');
+            });
 
             document.getElementById('btnSaveDocThemes').addEventListener('click', () => {
                 ['quotation', 'invoice', 'expense', 'letterhead'].forEach(key => {
@@ -2955,6 +3023,65 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         deleteWatermarkLayer(idx) {
             StorageModule.state.settings.watermarks.splice(idx, 1); StorageModule.save(); this.renderSignatureAndWatermarkForm();
         },
+        renderCustomModulesBuilder() {
+            const list = StorageModule.state.settings.customModules || [];
+            const box = document.getElementById('customModulesBuilderList');
+            if (!box) return;
+            if (!list.length) {
+                box.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-slate-500 font-bold">Abhi koi Custom Module nahi hai. Upar "+ Add New Custom Module" par click karke naya code module banayein.</div>`;
+                return;
+            }
+            box.innerHTML = list.map((cm, idx) => `
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-indigo-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" ${cm.enabled !== false ? 'checked' : ''} onchange="SettingsModule.updateCustomModule(${idx}, 'enabled', this.checked)">
+                            <input type="text" value="${Utils.esc(cm.icon || '🧩')}" oninput="SettingsModule.updateCustomModule(${idx}, 'icon', this.value)" class="w-12 px-2 py-1 rounded-lg border border-slate-300 text-center font-bold bg-white" title="Icon">
+                            <input type="text" value="${Utils.esc(cm.name || '')}" oninput="SettingsModule.updateCustomModule(${idx}, 'name', this.value)" class="px-3 py-1 rounded-lg border border-slate-300 font-black bg-white" placeholder="Module Tab Name">
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="SettingsModule.saveAndOpenCustomModule(${idx})" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">▶ Save & Open Tab</button>
+                            <button type="button" onclick="SettingsModule.deleteCustomModule(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-[11px]">🗑</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 mb-1">HTML / UI Code:</label>
+                            <textarea rows="5" oninput="SettingsModule.updateCustomModule(${idx}, 'htmlCode', this.value)" class="w-full p-2 rounded-xl border border-slate-300 font-mono text-[11px] bg-white">${Utils.esc(cm.htmlCode || '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 mb-1">JavaScript Sync Logic (<code>root</code> & <code>HF_ERP</code> available):</label>
+                            <textarea rows="5" oninput="SettingsModule.updateCustomModule(${idx}, 'jsCode', this.value)" class="w-full p-2 rounded-xl border border-slate-300 font-mono text-[11px] bg-slate-900 text-emerald-300">${Utils.esc(cm.jsCode || '')}</textarea>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        },
+        updateCustomModule(idx, field, val) {
+            const list = StorageModule.state.settings.customModules || [];
+            if (!list[idx]) return;
+            list[idx][field] = val;
+            StorageModule.save();
+            App.renderCustomModulesViews();
+            App.renderNav();
+            DashboardModule.render();
+        },
+        saveAndOpenCustomModule(idx) {
+            const cm = (StorageModule.state.settings.customModules || [])[idx];
+            if (!cm) return;
+            StorageModule.save(true);
+            App.renderCustomModulesViews();
+            App.switchTab(cm.id);
+            Utils.toast(`${cm.name} live & synced!`);
+        },
+        deleteCustomModule(idx) {
+            StorageModule.state.settings.customModules.splice(idx, 1);
+            StorageModule.save(true);
+            this.renderCustomModulesBuilder();
+            App.renderCustomModulesViews();
+            App.renderNav();
+            DashboardModule.render();
+        },
         moveModuleOrder(index, dir) {
             const arr = StorageModule.state.settings.moduleLayout.order, target = index + dir;
             if (target < 0 || target >= arr.length) return;
@@ -3049,32 +3176,59 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
                 settings: { icon: '⚙️', bg: 'from-violet-50 to-fuchsia-50 border-violet-200 hover:from-violet-700 hover:to-purple-800' }
             };
             const ml = StorageModule.state.settings.moduleLayout, perms = StorageModule.state.settings.permissions;
-            document.getElementById('dashModulesGrid').innerHTML = ml.order.filter(k => k !== 'dashboard' && perms[k] !== false).map(k => {
+            const builtInCards = ml.order.filter(k => k !== 'dashboard' && perms[k] !== false).map(k => {
                 const st = modStyles[k] || { icon: '📁', bg: 'from-slate-50 to-slate-100 border-slate-200 hover:from-blue-800 hover:to-blue-900' };
                 return `<button type="button" onclick="App.switchTab('${k}')" class="p-3.5 rounded-2xl bg-gradient-to-br ${st.bg} hover:text-white border text-left transition group shadow-2xs"><div class="text-xl mb-1">${st.icon}</div><div class="text-xs font-black group-hover:text-white text-slate-900">${Utils.esc(ml.labels[k] || k)}</div><div class="text-[10px] font-semibold text-slate-500 group-hover:text-white/90">Open Module →</div></button>`;
             }).join('');
-
-            const netCashflow = invReceived - monthExpenses - monthAdv;
-            document.getElementById('dashReportsSummaryGrid').innerHTML = `
-                <div class="bg-gradient-to-b from-sky-50/90 to-white rounded-2xl border border-sky-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-sky-950 text-sm">📅 Today's Attendance Summary</div><div class="flex justify-between"><span>Registered Workers:</span><b>${emps.length}</b></div><div class="flex justify-between text-emerald-700"><span>Present Today:</span><b>${todayPresent}</b></div><div class="flex justify-between text-rose-700"><span>Absent / Half-Day:</span><b>${emps.length - todayPresent}</b></div><button type="button" onclick="App.switchTab('attendance'); AttendanceModule.switchSubView('empSlip');" class="w-full mt-2 py-2 rounded-xl bg-sky-700 text-white font-extrabold">🧾 Print Employee Attendance Slips →</button></div>
-                <div class="bg-gradient-to-b from-indigo-50/90 to-white rounded-2xl border border-indigo-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-indigo-950 text-sm">💰 This Month Payroll (${monthISO})</div><div class="flex justify-between"><span>Gross Wages + OT:</span><b>${Utils.inr(monthGrossPayroll)}</b></div><div class="flex justify-between text-rose-700"><span>Advance / Paid:</span><b>-${Utils.inr(monthAdv)}</b></div><div class="flex justify-between text-blue-900 font-black border-t pt-1"><span>Net Payable:</span><span>${Utils.inr(monthNetPayroll)}</span></div><button type="button" onclick="PrintModule.printMonthlyPayrollReport('${monthISO}')" class="w-full mt-2 py-2 rounded-xl bg-indigo-800 text-white font-extrabold">🖨️ Print Payroll A4</button></div>
-                <div class="bg-gradient-to-b from-amber-50/90 to-white rounded-2xl border border-amber-200 p-4 shadow-xs space-y-2 text-xs"><div class="font-black text-amber-950 text-sm">📈 Billing & Net Cashflow</div><div class="flex justify-between text-emerald-700"><span>Received:</span><b>${Utils.inr(invReceived)}</b></div><div class="flex justify-between text-rose-700"><span>Expenses + Adv:</span><b>-${Utils.inr(monthExpenses + monthAdv)}</b></div><div class="flex justify-between font-black border-t pt-1 ${netCashflow >= 0 ? 'text-emerald-800' : 'text-rose-700'}"><span>Net Cashflow:</span><span>${Utils.inr(netCashflow)}</span></div><button type="button" onclick="App.switchTab('invoices')" class="w-full mt-2 py-2 rounded-xl bg-amber-500 text-slate-950 font-black">Open Tax Invoices →</button></div>`;
-
-            document.getElementById('dashRecentQuotes').innerHTML = StorageModule.state.quotations.slice(0, 4).map(q => `<div class="flex items-center justify-between p-2 rounded-xl bg-emerald-50/50 border border-emerald-100"><div><div class="font-black text-slate-900">${Utils.esc(q.clientName)} <span class="text-[10px] font-mono text-emerald-700">(${Utils.esc(q.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(q.status)} • ${Utils.formatDateIN(q.date)}</div></div><div class="font-black text-emerald-900">${Utils.inr(QuotationsModule.calcTotals(q).grand)}</div></div>`).join('') || `<div class="text-slate-400">No quotations yet.</div>`;
-            document.getElementById('dashRecentInvoices').innerHTML = StorageModule.state.invoices.slice(0, 4).map(inv => `<div class="flex items-center justify-between p-2 rounded-xl bg-blue-50/50 border border-blue-100"><div><div class="font-black text-slate-900">${Utils.esc(inv.clientName)} <span class="text-[10px] font-mono text-blue-900">(${Utils.esc(inv.id)})</span></div><div class="text-[10px] text-slate-500">${Utils.esc(inv.payStatus)} • ${Utils.formatDateIN(inv.date)}</div></div><div class="font-black text-blue-950">${Utils.inr(QuotationsModule.calcTotals(inv).grand)}</div></div>`).join('') || `<div class="text-slate-400">No invoices yet.</div>`;
-        }
+            const customCards = (StorageModule.state.settings.customModules || []).filter(cm => cm.enabled !== false).map(cm => `
+                <button type="button" onclick="App.switchTab('${cm.id}')" class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border-indigo-200 hover:from-indigo-700 hover:to-blue-800 hover:text-white border text-left transition group shadow-2xs">
+                    <div class="text-xl mb-1">${Utils.esc(cm.icon || '🧩')}</div>
+                    <div class="text-xs font-black group-hover:text-white text-indigo-950">${Utils.esc(cm.name)}</div>
+                    <div class="text-[10px] font-semibold text-indigo-600 group-hover:text-white/90">Custom Synced Module →</div>
+                </button>
+            `).join('');
+            document.getElementById('dashModulesGrid').innerHTML = builtInCards + customCards;
+    /* ==================== 14. APP CONTROLLER & LIVE CUSTOM MODULE BRIDGE ==================== */
+    window.HF_ERP = {
+        getState() { return StorageModule.state; },
+        saveState() { StorageModule.save(true); App.refreshAll(); },
+        refreshAll() { App.refreshAll(); },
+        toast(msg, isErr = false) { Utils.toast(msg, isErr); },
+        inr(v) { return Utils.inr(v); },
+        todayISO() { return Utils.todayISO(); }
     };
 
-    /* ==================== 14. APP CONTROLLER ==================== */
     const App = {
         activeTab: 'dashboard',
+        renderCustomModulesViews() {
+            const main = document.querySelector('main');
+            main.querySelectorAll('.custom-module-view').forEach(el => el.remove());
+            const list = (StorageModule.state.settings.customModules || []).filter(cm => cm.enabled !== false);
+            list.forEach(cm => {
+                const sec = document.createElement('section');
+                sec.id = `view-${cm.id}`;
+                sec.className = `app-view custom-module-view ${this.activeTab === cm.id ? '' : 'hidden'} space-y-4`;
+                sec.innerHTML = cm.htmlCode || '';
+                main.appendChild(sec);
+                if (cm.jsCode && cm.jsCode.trim()) {
+                    try {
+                        const fn = new Function('root', 'HF_ERP', cm.jsCode);
+                        fn(sec, window.HF_ERP);
+                    } catch (err) {
+                        sec.insertAdjacentHTML('beforeend', `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold">Custom JS Error: ${Utils.esc(err.message)}</div>`);
+                    }
+                }
+            });
+        },
         renderNav() {
             const ml = StorageModule.state.settings.moduleLayout, perms = StorageModule.state.settings.permissions;
             const lineStyles = { 'bottom-thin': 'border-t border-slate-200 border-b border-slate-200', 'bottom-thick': 'border-t border-slate-200 border-b-4 border-blue-900', 'top-bottom': 'border-t-2 border-b-2 border-blue-900', 'dashed': 'border-t border-b-2 border-dashed border-slate-400', 'none': 'border-none' };
             document.getElementById('mainNavWrapper').className = `bg-white/95 ${lineStyles[ml.lineStyle] || lineStyles['bottom-thin']}`;
             const navBox = document.getElementById('mainNavContainer');
             navBox.className = `max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto nav-scroll ${ml.align || 'justify-start'}`;
-            navBox.innerHTML = ml.order.filter(k => perms[k] !== false).map(k => `<button type="button" onclick="App.switchTab('${k}')" class="tab-shape-${ml.shape || 'rounded'} ${this.activeTab === k ? 'bg-gradient-to-r from-orange-500 via-emerald-600 to-blue-800 text-white shadow-sm' : 'bg-slate-100/90 hover:bg-slate-200 text-slate-700'} px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition shrink-0">${Utils.esc(ml.labels[k] || k)}</button>`).join('');
+            const builtInTabs = ml.order.filter(k => perms[k] !== false).map(k => `<button type="button" onclick="App.switchTab('${k}')" class="tab-shape-${ml.shape || 'rounded'} ${this.activeTab === k ? 'bg-gradient-to-r from-orange-500 via-emerald-600 to-blue-800 text-white shadow-sm' : 'bg-slate-100/90 hover:bg-slate-200 text-slate-700'} px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition shrink-0">${Utils.esc(ml.labels[k] || k)}</button>`).join('');
+            const customTabs = (StorageModule.state.settings.customModules || []).filter(cm => cm.enabled !== false).map(cm => `<button type="button" onclick="App.switchTab('${cm.id}')" class="tab-shape-${ml.shape || 'rounded'} ${this.activeTab === cm.id ? 'bg-gradient-to-r from-indigo-700 to-blue-800 text-white shadow-sm' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200'} px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition shrink-0">${Utils.esc(cm.icon || '🧩')} ${Utils.esc(cm.name)}</button>`).join('');
+            navBox.innerHTML = builtInTabs + customTabs;
         },
         switchTab(tabKey) {
             this.activeTab = tabKey;
@@ -3095,10 +3249,17 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
         refreshAll() {
             AttendanceModule.render(); StaffModule.render(); PayrollModule.render(); ReportsModule.render();
             QuotationsModule.renderList(); InvoicesModule.renderList(); ExpensesModule.render(); DashboardModule.render();
+            this.renderCustomModulesViews();
         },
         async init() {
             await StorageModule.loadFromServer();
             this.startClock();
+            document.getElementById('btnForceCloudSync').addEventListener('click', async () => {
+                await StorageModule.loadFromServer(true);
+                BusinessModule.renderHeader();
+                this.refreshAll();
+                Utils.toast('🔄 Mobile & Desktop Live Data Synced!');
+            });
             document.getElementById('btnQuickDashboard').addEventListener('click', () => this.switchTab('dashboard'));
             document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => this.switchTab(btn.getAttribute('data-goto'))));
             AttendanceModule.init(); StaffModule.init(); PayrollModule.init(); ReportsModule.init();
@@ -3106,6 +3267,17 @@ FRONTEND_HTML = r"""<!DOCTYPE html>
             SettingsModule.init(); DashboardModule.init();
             SettingsModule.applyPermissionsAndMaintenance(); SettingsModule.applyWallpaper();
             BusinessModule.renderHeader(); this.refreshAll(); this.switchTab('dashboard');
+
+            // Auto-sync across Mobile & Desktop every 15 seconds when idle
+            setInterval(async () => {
+                if (!document.hidden && !StorageModule._saveTimer) {
+                    try {
+                        await StorageModule.loadFromServer(true);
+                        BusinessModule.renderHeader();
+                        this.refreshAll();
+                    } catch (e) {}
+                }
+            }, 15000);
         }
     };
 
